@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -105,10 +106,11 @@ func shortPath(p string) string {
 	return windows.UTF16ToString(buf[:n])
 }
 
-// The desktop app is on another organization of its account than the one
-// the user's own Claude Code names: while it runs, every list of that
-// account is left to it. A record it writes back after an untick is still
-// baton's, never shown as made in the app, and goes once the app is closed.
+// The desktop app is in one organization of its account, which it can
+// switch to another without signing in again: while it runs, every list of
+// that account is left to it, the one it is on now (its newest record) and
+// the others. A record it writes back after an untick is still baton's,
+// never shown as made in the app, and goes once the app is closed.
 func TestRunningAppAnyOrganization(t *testing.T) {
 	r := newRig(t)
 	file := r.conversation(r.prof, sid)
@@ -116,11 +118,10 @@ func TestRunningAppAnyOrganization(t *testing.T) {
 	r.d.Accounts[2].OrgID = orgA2 // a2: the same Claude account, a Team organization
 	keyA2 := acctA + "/" + orgA2
 	must(t, os.MkdirAll(r.placeDir(keyA2), 0o700))
-	r.writeJSON(filepath.Join(filepath.Dir(r.home), ".claude.json"), map[string]any{"oauthAccount": map[string]any{
-		"accountUuid": acctA, "organizationUuid": orgA, "emailAddress": "a@example.com"}})
+	r.appRecords(map[string]any{"t": 1, "org": orgA2, "u": map[string]any{}}, map[string]any{"t": 2, "org": orgA, "u": map[string]any{}})
 	r.running = true
 	if v := r.view(sid, file); !rowOf(v, keyA).Active || rowOf(v, keyA2).Active {
-		t.Fatalf("the window names the organization the user's Claude Code is on: %+v", v.Rows)
+		t.Fatalf("the window names the organization the app is on: %+v", v.Rows)
 	}
 	res := r.apply(sid, file, keyA2)
 	if res.ActiveAdded || !res.OtherAdded {
@@ -283,7 +284,9 @@ func TestFolderBatonMade(t *testing.T) {
 	if b := rowOf(r.view(sid, file), keyB); !b.Used {
 		t.Fatalf("not used once the app has a record of its own there: %+v", b)
 	}
-	// A folder baton made does not make the app's organization unclear.
+	// A folder baton made is no list of the app's: a record of its
+	// organization (the app made it on another account) says nothing of
+	// where the app is, and it is no place of the app's.
 	r.writeJSON(filepath.Join(r.data, "config.json"), map[string]any{"lastKnownAccountUuid": acctX})
 	must(t, os.MkdirAll(r.placeDir(keyX), 0o700))
 	r.d.Accounts = append(r.d.Accounts, r.d.Accounts[0])
@@ -291,8 +294,16 @@ func TestFolderBatonMade(t *testing.T) {
 	r.d.Accounts[len(r.d.Accounts)-1].OrgID = orgA
 	r.apply(sid, file, acctX+"/"+orgA)
 	ix := r.index()
-	if org, _ := r.d.appAccount(&ix, acctX); org != orgX {
+	r.appRecords(map[string]any{"t": 1, "org": orgX, "u": map[string]any{}})
+	if org := r.d.appOrg(&ix, acctX); org != orgX {
 		t.Fatalf("the app's organization: %q", org)
+	}
+	r.appRecords(map[string]any{"t": 1, "org": orgX, "u": map[string]any{}}, map[string]any{"t": 2, "org": orgA, "u": map[string]any{}})
+	if org := r.d.appOrg(&ix, acctX); org != "" {
+		t.Fatalf("a record of the folder baton made: %q", org)
+	}
+	if keys := r.d.appKeys(&ix); slices.Contains(keys, acctX+"/"+orgA) || !slices.Contains(keys, keyX) {
+		t.Fatalf("the app's places: %q", keys)
 	}
 }
 

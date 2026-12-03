@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"baton/internal/fsx"
@@ -44,16 +45,64 @@ func readClaudeJSON(profileDir string) (map[string]any, error) {
 // the ids the Claude desktop app names its per-account folders after. No
 // token is in that file, and nothing else is kept.
 func OAuthIdentity(dir string) (accountUUID, orgUUID, email string) {
+	o := oauthAccount(dir)
+	return strings.ToLower(o.account), strings.ToLower(o.org), o.email
+}
+
+// OAuthOrg is the organization the Claude Code of config folder dir is
+// signed in to: its id (lower case) and name.
+func OAuthOrg(dir string) (orgUUID, name string) {
+	o := oauthAccount(dir)
+	return strings.ToLower(o.org), o.orgName
+}
+
+// signedIn is what oauthAccount says of the account Claude Code is signed
+// in to.
+type signedIn struct{ account, org, orgName, email string }
+
+// signedInRead keeps the last oauthAccount read of each .claude.json, by
+// file size and time: the window asks for it every poll, and the file can
+// be large.
+var signedInRead struct {
+	sync.Mutex
+	m map[string]signedInFile
+}
+
+type signedInFile struct {
+	size int64
+	mod  time.Time
+	o    signedIn
+}
+
+func oauthAccount(dir string) signedIn {
+	path := claudeJSON(dir)
+	fi, err := os.Stat(path)
+	if err != nil {
+		return signedIn{}
+	}
+	signedInRead.Lock()
+	c, ok := signedInRead.m[path]
+	signedInRead.Unlock()
+	if ok && c.size == fi.Size() && c.mod.Equal(fi.ModTime()) {
+		return c.o
+	}
 	m, err := readClaudeJSON(dir)
 	if err != nil {
-		return "", "", ""
+		return signedIn{} // being written: read again next time
 	}
 	o, _ := m["oauthAccount"].(map[string]any)
 	str := func(k string) string {
 		s, _ := o[k].(string)
 		return strings.TrimSpace(s)
 	}
-	return strings.ToLower(str("accountUuid")), strings.ToLower(str("organizationUuid")), str("emailAddress")
+	v := signedIn{account: str("accountUuid"), org: str("organizationUuid"), orgName: str("organizationName"), email: str("emailAddress")}
+	signedInRead.Lock()
+	if signedInRead.m == nil || len(signedInRead.m) > 100 {
+		signedInRead.m = map[string]signedInFile{}
+	}
+	signedInRead.m[path] = signedInFile{fi.Size(), fi.ModTime(), v}
+	signedInRead.Unlock()
+	return v
 }
 
 // TrustKeys lists the .claude.json keys claude accepts as trusting cwd,

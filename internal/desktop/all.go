@@ -54,34 +54,15 @@ func (t *Thread) setOff(key string, on bool) {
 	}
 }
 
-// allRows are the lists the setting fills: every list a baton account has
-// (as the dialog offers them), and every list of the desktop app's own,
-// also of an account it was signed in to before that is none of baton's.
-// A folder baton made itself counts only as one of its accounts'.
+// allRows are the lists the setting fills: the places the dialog offers
+// (rule 1, see OrgLists): every list a baton account has, and every list
+// the desktop app keeps, also of an account or organization it was on
+// before that is none of baton's.
 func (d *Desk) allRows(ix *Index, pr probe) []Row {
 	var out []Row
-	seen := map[string]bool{}
-	for _, r := range d.rows(pr) {
-		if r.Key == "" || r.Disabled || seen[r.Key] {
-			continue
-		}
-		seen[r.Key] = true
-		out = append(out, r)
-	}
-	root := filepath.Join(d.Data(), sessionsDir)
-	accts, _ := os.ReadDir(root)
-	for _, a := range accts {
-		if !a.IsDir() {
-			continue
-		}
-		orgs, _ := os.ReadDir(filepath.Join(root, a.Name()))
-		for _, o := range orgs {
-			key := strings.ToLower(a.Name()) + "/" + strings.ToLower(o.Name())
-			if !o.IsDir() || !validKey(key) || seen[key] || !ix.appUsed(key, filepath.Join(root, a.Name(), o.Name())) {
-				continue
-			}
-			seen[key] = true
-			out = append(out, Row{Key: key, AppOnly: true})
+	for _, r := range d.rows(ix, pr) {
+		if r.Key != "" && !r.Disabled {
+			out = append(out, r)
 		}
 	}
 	return out

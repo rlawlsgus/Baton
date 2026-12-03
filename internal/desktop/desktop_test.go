@@ -161,9 +161,9 @@ func (r *rig) live(sessionID, host string) string {
 	return p
 }
 
-// The places: one per Claude account (several of baton's accounts on one
-// are one row), the desktop app's own account, and accounts that cannot be
-// chosen, with why.
+// The places: one per Claude account and organization (several of baton's
+// accounts on one are one row), the desktop app's own lists, and accounts
+// that cannot be chosen, with why.
 func TestPlaces(t *testing.T) {
 	r := newRig(t)
 	file := r.conversation(r.prof, sid)
@@ -199,12 +199,39 @@ func TestPlaces(t *testing.T) {
 	if x := rowOf(v, keyX); !x.AppOnly || !x.Active || !x.Used || x.Email != "desk@example.com" || rowOf(v, keyA).Active {
 		t.Fatalf("the app's own account: %+v", v.Rows)
 	}
-	// Its organization is not plain (two lists, nothing names one): not offered.
+	// It is in two organizations, a list for each: both are offered. Which
+	// one the app shows is its newest record's organization (the app
+	// records one as it enters an organization); without one any list of
+	// its account may be.
 	must(t, os.Remove(filepath.Join(filepath.Dir(r.home), ".claude.json")))
-	must(t, os.MkdirAll(filepath.Join(r.data, sessionsDir, acctX, orgA), 0o700))
-	if v = r.view(sid, file); rowOf(v, keyX).Key != "" || len(v.Rows) != 5 {
-		t.Fatalf("an account with two organizations was offered: %+v", v.Rows)
+	keyXA := acctX + "/" + orgA
+	must(t, os.MkdirAll(r.placeDir(keyXA), 0o700))
+	v = r.view(sid, file)
+	if x, xa := rowOf(v, keyX), rowOf(v, keyXA); !x.AppOnly || !xa.AppOnly || !x.Active || !xa.Active || len(v.Rows) != 7 {
+		t.Fatalf("an account in two organizations: %+v", v.Rows)
 	}
+	r.appRecords(map[string]any{"t": 1, "org": orgX, "u": map[string]any{}}, map[string]any{"t": 2, "org": orgA, "u": map[string]any{}})
+	if v = r.view(sid, file); rowOf(v, keyX).Active || !rowOf(v, keyXA).Active {
+		t.Fatalf("on the organization of its newest record: %+v", v.Rows)
+	}
+	// A newest record of an organization the app keeps no list of for this
+	// account was made on another account: not known.
+	r.appRecords(map[string]any{"t": 2, "org": orgA, "u": map[string]any{}}, map[string]any{"t": 3, "org": orgB, "u": map[string]any{}})
+	if v = r.view(sid, file); !rowOf(v, keyX).Active || !rowOf(v, keyXA).Active {
+		t.Fatalf("a record from another account: %+v", v.Rows)
+	}
+}
+
+// appRecords writes the desktop app's record of its plan usage
+// (plan-usage-history.json), its samples as given.
+func (r *rig) appRecords(samples ...map[string]any) {
+	r.t.Helper()
+	p := filepath.Join(r.data, appUsageFile)
+	r.writeJSON(p, map[string]any{"version": appRecordsVersion, "samples": samples})
+	// Read again whatever its size and time.
+	records.Lock()
+	records.path = ""
+	records.Unlock()
 }
 
 // A shown session gets a record shaped exactly like the desktop app's own

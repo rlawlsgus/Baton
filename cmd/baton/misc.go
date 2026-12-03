@@ -180,7 +180,7 @@ func cmdStatus(args []string) error {
 	}
 	st := e.loadState()
 	if len(e.reg.Accounts) > 0 {
-		printAccounts(e.reg, st, e.paths.UsageDir())
+		printAccounts(e.reg, st, e.paths.UsageDir(), newDesk(e).AppUsage())
 	} else {
 		fmt.Println("No accounts yet. Add one with: baton add <name>")
 	}
@@ -393,6 +393,7 @@ func cmdDoctor(args []string) error {
 		// Each signed-in subscription's plan usage, as its Claude Code reports
 		// it (the window shows it on the Accounts tab). One a session runs on
 		// keeps it current through its status line already.
+		app := newDesk(e).AppUsage()
 		for _, id := range ids {
 			a := fresh[id]
 			if !usageAskable(a) {
@@ -402,7 +403,7 @@ func cmdDoctor(args []string) error {
 				fmt.Printf("account %-12s usage not reported: %v\n", a.ID, err)
 				continue
 			}
-			fmt.Printf("account %-12s usage: %s\n", a.ID, planUsageText(e.paths.UsageDir(), a.ID))
+			fmt.Printf("account %-12s usage: %s\n", a.ID, planUsageText(e.paths.UsageDir(), e.reg.Accounts, a, app))
 		}
 	}
 	if !ok {

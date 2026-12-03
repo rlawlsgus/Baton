@@ -14,6 +14,7 @@ import (
 
 	"baton/internal/accounts"
 	"baton/internal/claude"
+	"baton/internal/desktop"
 	"baton/internal/envx"
 	"baton/internal/fsx"
 	"baton/internal/ledger"
@@ -389,11 +390,11 @@ func cmdList(args []string) error {
 		fmt.Println("No accounts yet. Add one with: baton add <name>")
 		return nil
 	}
-	printAccounts(e.reg, e.loadState(), e.paths.UsageDir())
+	printAccounts(e.reg, e.loadState(), e.paths.UsageDir(), newDesk(e).AppUsage())
 	return nil
 }
 
-func printAccounts(reg accounts.Registry, st ledger.State, usageDir string) {
+func printAccounts(reg accounts.Registry, st ledger.State, usageDir string, app map[string]usage.Usage) {
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(w, "NAME\tPRIORITY\tENABLED\tACCOUNT\tPLAN\tSTATUS\tUSAGE")
 	for _, a := range sortedByPriority(reg.Accounts) {
@@ -410,17 +411,26 @@ func printAccounts(reg accounts.Registry, st ledger.State, usageDir string) {
 			status = "not signed in"
 		}
 		fmt.Fprintf(w, "%s\t%d\t%v\t%s\t%s\t%s\t%s\n", a.ID, a.Priority, a.Enabled, orDash(a.Email), orDash(a.Subscription), status,
-			planUsageText(usageDir, a.ID))
+			planUsageText(usageDir, reg.Accounts, a, app))
 	}
 	w.Flush()
 }
 
-// planUsageText is an account's last known usage, e.g. "5h 34%, week 12% (5 min ago)".
-func planUsageText(dir, account string) string {
-	u, ok := usage.Load(dir, account)
+// planUsageText is an account's last known usage, e.g. "5h 34%, week 12% (5 min ago)":
+// its place's newest report, also the desktop app's ("desktop app, 5 min ago"; see
+// desktop.AccountUsage).
+func planUsageText(dir string, accts []accounts.Account, a accounts.Account, app map[string]usage.Usage) string {
+	u, ok := desktop.AccountUsage(dir, accts, a, app)
 	if !ok {
 		return "-"
 	}
+	return usageWords(u)
+}
+
+// usageWords is a report of usage as of now, e.g. "5h 34%, week 12% (5 min
+// ago)". A window that resets at an hour not reported (the desktop app's
+// record) counts as reset once it has surely reset (usage.Window.Latest).
+func usageWords(u usage.Usage) string {
 	u = u.Current(time.Now())
 	var parts []string
 	if w := u.FiveHour; w != nil {
@@ -428,6 +438,9 @@ func planUsageText(dir, account string) string {
 	}
 	if w := u.SevenDay; w != nil {
 		parts = append(parts, fmt.Sprintf("week %d%%", int(math.Round(w.Used))))
+	}
+	if len(parts) == 0 {
+		parts = append(parts, "no plan limits reported")
 	}
 	ago := time.Since(u.Updated).Round(time.Minute)
 	when := "just now"
@@ -438,6 +451,9 @@ func planUsageText(dir, account string) string {
 		when = fmt.Sprintf("%d h ago", int(ago.Hours()))
 	case ago >= time.Minute:
 		when = fmt.Sprintf("%d min ago", int(ago.Minutes()))
+	}
+	if u.Source == usage.SourceDesktop {
+		when = "desktop app, " + when
 	}
 	return strings.Join(parts, ", ") + " (" + when + ")"
 }

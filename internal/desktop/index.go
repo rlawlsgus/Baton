@@ -328,36 +328,54 @@ type Badge struct {
 
 // Badges are the window's badges, by conversation id in lower case: for
 // every session shown in the desktop app, or whose file split.
-func (ix Index) Badges() map[string]Badge { return ix.BadgesKnown(nil) }
+func (ix Index) Badges() map[string]Badge { return ix.BadgesKnown(nil, nil) }
 
-// BadgesKnown are Badges, with the desktop app's accounts none of baton's
-// named by what known (Desk.Known) says of them: once the app's sign-in is
-// switched, a session can show for two such accounts, which "" alone cannot
-// tell apart. One known by no email is named by the start of its id then.
-func (ix Index) BadgesKnown(known func(acct string) (org, email string, kept bool)) map[string]Badge {
+// BadgesKnown are Badges, each place named well enough to tell the
+// session's places apart: the desktop app's accounts none of baton's by
+// what known (Desk.Known) says of them (once the app's sign-in is switched,
+// a session can show for two such accounts, which "" alone cannot tell
+// apart; one known by no email is named by the start of its id then), and
+// a place of an account the session shows in twice (two of its
+// organizations) also by its organization: what orgName (Desk.OrgName)
+// calls it, else the start of its id.
+func (ix Index) BadgesKnown(known func(acct string) (org, email string, kept bool), orgName func(org string) string) map[string]Badge {
 	out := map[string]Badge{}
 	for _, t := range ix.Threads {
 		b := Badge{Places: []string{}, Split: t.Split}
-		var apps []string // accounts of the app's own, none of baton's
+		var apps []string         // accounts of the app's own, none of baton's
+		count := map[string]int{} // places by account
 		for _, p := range t.Places {
-			if (p.State == stateShown || p.State == stateReleased) && p.Label == "" {
-				if acct, _, _ := strings.Cut(p.Key, "/"); !slices.Contains(apps, acct) {
-					apps = append(apps, acct)
-				}
+			if p.State != stateShown && p.State != stateReleased {
+				continue
+			}
+			acct, _, _ := strings.Cut(p.Key, "/")
+			count[acct]++
+			if p.Label == "" && !slices.Contains(apps, acct) {
+				apps = append(apps, acct)
 			}
 		}
 		for _, p := range t.Places {
 			if p.State != stateShown && p.State != stateReleased {
 				continue
 			}
+			acct, org, _ := strings.Cut(p.Key, "/")
 			label := p.Label
 			if label == "" && known != nil {
-				acct, _, _ := strings.Cut(p.Key, "/")
 				if _, email, _ := known(acct); email != "" {
 					label = email
 				} else if len(apps) > 1 && len(acct) >= 8 {
 					label = acct[:8]
 				}
+			}
+			if count[acct] > 1 {
+				name := ""
+				if orgName != nil {
+					name = orgName(org)
+				}
+				if name == "" && len(org) >= 8 {
+					name = org[:8]
+				}
+				label = strings.TrimPrefix(label+" · "+name, " · ")
 			}
 			b.Places = append(b.Places, label)
 		}

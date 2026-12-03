@@ -48,7 +48,9 @@ func (s *Server) deskIndex() (string, desktop.Index, map[string]desktop.Badge) {
 		if ix, err := desktop.LoadIndex(s.opt.Paths.Desktop()); err == nil {
 			// The app's accounts none of baton's are named by what is kept of
 			// them, once its sign-in can be switched (two of them can show).
-			d.ix, d.badges = ix, ix.BadgesKnown(s.loginsKnown())
+			desk := s.desk()
+			desk.SetData(d.data)
+			d.ix, d.badges = ix, ix.BadgesKnown(s.loginsKnown(), desk.OrgName)
 			d.ixSize, d.ixMod = fi.Size(), fi.ModTime()
 		}
 	}
@@ -65,7 +67,7 @@ func (s *Server) deskNow() (bool, map[string]desktop.Badge, []*desktop.Thread) {
 func (s *Server) desk() *desktop.Desk {
 	reg, _ := accounts.Load(s.opt.Paths.Accounts())
 	d := desktop.New(s.opt.Paths, reg)
-	d.Known = s.loginsKnown()
+	d.Known, d.KnownOrg = s.loginsKnown(), s.loginsKnownOrg()
 	d.AllShown = s.showAllOn()
 	return d
 }

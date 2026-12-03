@@ -12,6 +12,7 @@ import (
 
 	"baton/internal/accounts"
 	"baton/internal/app"
+	"baton/internal/desktop"
 	"baton/internal/run"
 	"baton/internal/usage"
 )
@@ -28,7 +29,8 @@ func cmdStatusLine() {
 	ok := false
 	if p, err := app.DefaultPaths(); err == nil {
 		// The account is the one whose profile this claude runs in.
-		if reg, err := accounts.Load(p.Accounts()); err == nil {
+		reg, err := accounts.Load(p.Accounts())
+		if err == nil {
 			account = accountForProfile(reg, os.Getenv("CLAUDE_CONFIG_DIR"))
 		}
 		if u, ok = usage.FromStatusLine(data, time.Now()); ok && account != "" {
@@ -44,9 +46,13 @@ func cmdStatusLine() {
 		}
 		if !ok && account != "" {
 			// Not reported yet in this claude (it comes with a reply): the
-			// last known, if still current.
-			if last, found := usage.Load(p.UsageDir(), account); found && time.Since(last.Updated) < 6*time.Hour {
-				u, ok = last.Current(time.Now()), true
+			// last known of its place, also the desktop app's (see
+			// desktop.AccountUsage), if still current.
+			if a := reg.Get(account); a != nil {
+				last, found := desktop.AccountUsage(p.UsageDir(), reg.Accounts, *a, desktop.New(p, reg).AppUsage())
+				if found && time.Since(last.Updated) < 6*time.Hour {
+					u, ok = last.Current(time.Now()), true
+				}
 			}
 		}
 	}

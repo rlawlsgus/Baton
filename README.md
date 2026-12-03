@@ -322,6 +322,9 @@ the app runs, baton quits it for the switch and opens it again, once nothing in 
   <img src="docs/images/desktop-logins-light.png" alt="The Claude desktop app sign-in card on the Accounts tab: the desktop app is signed in to work now (not kept yet), and personal's sign-in was kept just now, so it can be switched to">
 </picture>
 
+- **One sign-in covers every organization of the account.** The desktop app switches between
+  them without signing in again, so baton keeps one sign-in per account. The card lists each
+  organization with its usage, and marks the one the app is on.
 - **Never use the desktop app's Log out to change accounts.** Log out ends that sign-in on
   Claude's servers too, so baton's copy of it stops working (signing in again needs an email
   code). Use *Add an account to the desktop app* instead, and Log out only of an account you want
@@ -555,7 +558,7 @@ Claude Code reads every word that follows as one of their values.
 | `baton sessions [--max N]` | list your conversations in every folder, the desktop app's included |
 | `baton resume <id> [--account <name>] [--copy]` | continue one of them in its folder: in a copy when it is open elsewhere, and one already running in baton brings that session's window to the front instead (`--copy` always leaves the original as it is) |
 | `baton sessions delete <id> [--dry-run] [--yes]` | move a conversation, and what Claude Code saved with it, to the Recycle Bin (`--dry-run` only shows what would go) |
-| `baton desktop <id> [--show <accounts>] [--hide <accounts>]` | say in which accounts' Claude desktop app a session is listed, or change that (account names, comma-separated) |
+| `baton desktop <id> [--show <accounts>] [--hide <accounts>]` | say in which accounts' Claude desktop app a session is listed, or change that (comma-separated names as the listing prints them: a baton account, `desktop` for where the app is now, an account's email, or an organization's name or the start of its id; `--show` takes a name only when it means one list) |
 | `baton desktop login` | list the desktop app sign-ins baton keeps and the account the app is on (needs `desktop_logins` on) |
 | `baton desktop login add [--open]` | keep the desktop app's sign-in and empty it on this PC, to sign in to another account in the app |
 | `baton desktop login use <name> [--open]` | switch the desktop app to a kept sign-in (a baton account name, or the label you gave it) while the app is quit |
@@ -774,6 +777,22 @@ baton keeps its data in `%LOCALAPPDATA%\baton` (`BATON_HOME` changes this):
   limits; baton never reads its sign-in, and asks nothing on its own otherwise. If you set a
   status line of your own (`statusLine` in your settings), baton leaves it as it is and
   records no usage from those sessions.
+- **An account in several organizations.** Each organization of a Claude account has limits of
+  its own, so baton counts an account in one organization as a place of its own:
+  - A baton account is a Claude Code sign-in, which is to the organization you chose when you
+    signed in. To use another organization's limits too, add an account and choose that
+    organization when you sign in.
+  - The desktop app switches between an account's organizations without signing in again, and
+    keeps a Code tab list for each. *Choose desktop app accounts* offers each of them, one row
+    per account and organization. Which one the app is on, baton reads from the app's own
+    record of its usage, which the app writes as it enters an organization and every quarter
+    of an hour. Nothing in it is a sign-in.
+  - The Accounts tab shows each place's usage. A baton account's card shows its own, and lists
+    the other organizations of its Claude account (none of baton's) with theirs. The desktop
+    sign-in card lists every organization of each account.
+  - A place's usage is its newest report: Claude Code's to baton, or the desktop app's record.
+    The app's record does not say when a window resets, so the card says when it resets at the
+    latest (the record's time plus 5 hours or 7 days), and it counts as reset after that.
 - **Update checks go to GitHub.** The window reads the releases feed of baton's GitHub page
   (`github.com/rlawlsgus/Baton/releases.atom`) and the newest release's `checksums.txt` when it
   opens and every few hours after that (`baton config check_updates false` turns this off;

@@ -14,12 +14,14 @@ import (
 	"baton/internal/config"
 	"baton/internal/desklogin"
 	"baton/internal/desktop"
+	"baton/internal/usage"
 )
 
 // cmdDesktop says in which accounts' Claude desktop app a conversation is
-// listed, and changes that (--show, --hide: baton's account names, or
-// "desktop" for the account the desktop app is signed in to when it is none
-// of baton's). It does what the window's "Choose desktop app accounts" dialog does.
+// listed, and changes that (--show, --hide: the names desktop.View.Named
+// takes: baton's account names, "desktop" for the app's own list where it is
+// now, an account's email, an organization's name or the start of its id).
+// It does what the window's "Choose desktop app accounts" dialog does.
 func cmdDesktop(args []string) error {
 	// A session id is never the word "login".
 	if len(args) > 0 && args[0] == "login" {
@@ -97,7 +99,17 @@ func cmdDesktop(args []string) error {
 					continue
 				}
 			}
-			r := rows[0]
+			r, ok := desktop.Unique(rows)
+			if !ok {
+				var fits []string
+				for _, o := range rows {
+					if !o.Former {
+						fits = append(fits, rowName(o))
+					}
+				}
+				return fmt.Errorf(say("%q fits more than one list (%s): name one by its organization (its name, or the start of its id)",
+					"%q에 맞는 목록이 여러 개입니다 (%s). 조직(이름이나 ID 앞부분)으로 하나를 고르세요"), name, strings.Join(fits, "; "))
+			}
 			switch {
 			case r.Disabled || r.Key == "":
 				return fmt.Errorf("%s: %s", name, placeNote(v, r))
@@ -142,14 +154,7 @@ func printPlaces(v desktop.View) {
 		case r.Disabled:
 			mark = "[-]"
 		}
-		name := strings.Join(r.Accounts, ", ")
-		if r.AppOnly {
-			name = "desktop"
-		}
-		if r.Email != "" {
-			name += " (" + r.Email + ")"
-		}
-		fmt.Printf("  %s %-32s %s\n", mark, name, placeNote(v, r))
+		fmt.Printf("  %s %-32s %s\n", mark, rowName(r), placeNote(v, r))
 	}
 	if v.AppRunning {
 		fmt.Println(say("The desktop app is open: for the account it is signed in to, a change shows after you quit it completely (also from its tray icon) and open it again.",
@@ -157,6 +162,33 @@ func printPlaces(v desktop.View) {
 	}
 	fmt.Println(say("Change it with:  baton desktop <id> --show <accounts>  /  --hide <accounts>",
 		"바꾸기:  baton desktop <id> --show <계정>  /  --hide <계정>"))
+}
+
+// rowName names a list the way --show and --hide take it (desktop.View.Named):
+// baton's account names, else "desktop" for the app's own list where it is now,
+// else the account's email address; then the organization, by its name or the
+// start of its id (an account can be in several).
+func rowName(r desktop.Row) string {
+	name := strings.Join(r.Accounts, ", ")
+	switch {
+	case name != "":
+	case r.AppOnly && r.Active || r.Email == "":
+		name = "desktop"
+	default:
+		name = r.Email
+	}
+	if r.Email != "" && name != r.Email {
+		name += " (" + r.Email + ")"
+	}
+	if _, org, ok := strings.Cut(r.Key, "/"); ok {
+		if r.Org != "" {
+			org = r.Org
+		} else {
+			org = org[:8]
+		}
+		name += " · " + org
+	}
+	return name
 }
 
 // placeNote says what a row is, the way the window does.
@@ -195,10 +227,12 @@ func placeNote(v desktop.View, r desktop.Row) string {
 	note := say("not used in the desktop app yet: it shows once you sign in with this account there",
 		"아직 데스크톱 앱에서 쓴 적이 없는 계정입니다. 데스크톱 앱에서 이 계정으로 로그인하면 보입니다")
 	switch {
+	case r.Current:
+		note = say("the list the desktop app shows now", "지금 데스크톱 앱이 보여 주는 목록")
 	case r.Active:
 		note = say("signed in to the desktop app now", "지금 데스크톱 앱에 로그인된 계정")
 	case r.Used:
-		note = say("shows when you switch to this account in the desktop app", "데스크톱 앱에서 이 계정으로 바꾸면 보입니다")
+		note = say("shows when you switch the desktop app to this account or organization", "데스크톱 앱에서 이 계정이나 조직으로 바꾸면 보입니다")
 	}
 	if r.Copy {
 		note += say("; the desktop app keeps the original you opened there, this is baton's copy",
@@ -391,7 +425,8 @@ func newDesk(e *env) *desktop.Desk {
 	d := desktop.New(e.paths, e.reg)
 	d.AllShown = e.cfg.DesktopShowAll
 	if e.cfg.DesktopLoginsOn() {
-		d.Known = desklogin.New(e.paths, e.reg).Known
+		l := desklogin.New(e.paths, e.reg)
+		d.Known, d.KnownOrg = l.Known, l.KnownOrg
 	}
 	return d
 }
@@ -458,7 +493,7 @@ func cmdDesktopLogin(args []string) error {
 		if len(pos) > 0 {
 			return fmt.Errorf("usage: %s", loginUsage)
 		}
-		return listLogins(l)
+		return listLogins(l, e)
 	case "use":
 		name, err := oneName(pos, "baton desktop login use <name> [--open] [--quit]")
 		if err != nil {
@@ -649,12 +684,16 @@ func cmdDesktopLogin(args []string) error {
 }
 
 // listLogins shows the sign-ins baton keeps for the desktop app, the one it
-// is on first, and what can be done.
-func listLogins(l *desklogin.Logins) error {
+// is on first, each with the organizations of its account (internal/desktop's
+// places: a sign-in is to an account, which the app switches between its
+// organizations), and what can be done.
+func listLogins(l *desklogin.Logins, e *env) error {
 	v, err := l.View()
 	if err != nil {
 		return err
 	}
+	d := newDesk(e)
+	lists, app := d.OrgLists(), d.AppUsage()
 	if v.On {
 		fmt.Printf(say("Claude desktop app sign-in (switching is on; kept in %s)\n", "Claude 데스크톱 앱 로그인 (전환 켜짐, 보관 위치: %s)\n"), v.Store)
 	} else {
@@ -688,9 +727,6 @@ func listLogins(l *desklogin.Logins) error {
 		if g.Email != "" {
 			who = append(who, g.Email)
 		}
-		if g.OrgName != "" {
-			who = append(who, g.OrgName)
-		}
 		var notes []string
 		if g.Active {
 			notes = append(notes, say("signed in now", "지금 로그인됨"))
@@ -713,6 +749,11 @@ func listLogins(l *desklogin.Logins) error {
 			id = "  [" + g.Account[:8] + "]" // the start of its id names it too
 		}
 		fmt.Printf("  %s %-20s %s%s\n      %s\n", mark, g.Label, strings.Join(who, " · "), id, strings.Join(notes, "; "))
+		for _, o := range lists {
+			if o.Account == g.Account {
+				fmt.Printf("      %s\n", orgLine(e, o, app))
+			}
+		}
 	}
 	for _, u := range v.Unnamed {
 		fmt.Printf("    %-20s %s\n", u.Name, fmt.Sprintf(say("what a signed-out desktop app had left (no token recorded), set aside %s",
@@ -1301,4 +1342,28 @@ func shellArg(name string) (string, bool) {
 		return "", false
 	}
 	return `"` + name + `"`, true
+}
+
+// orgLine says one organization of a desktop app account: its name (or the
+// start of its id), whether the app is on it, baton's accounts on it, and
+// its usage (desktop.PlaceUsage).
+func orgLine(e *env, o desktop.OrgList, app map[string]usage.Usage) string {
+	name := o.Name
+	if name == "" {
+		name = fmt.Sprintf(say("organization %s", "조직 %s"), o.Org[:8])
+	}
+	var notes []string
+	if o.Current {
+		notes = append(notes, say("the app is on it now", "앱이 지금 쓰는 조직"))
+	}
+	if len(o.Baton) > 0 {
+		notes = append(notes, "baton: "+strings.Join(o.Baton, ", "))
+	}
+	if u, ok := desktop.PlaceUsage(e.paths.UsageDir(), e.reg.Accounts, o.Key, app); ok {
+		notes = append(notes, usageWords(u))
+	}
+	if len(notes) == 0 {
+		return name
+	}
+	return name + ": " + strings.Join(notes, "; ")
 }

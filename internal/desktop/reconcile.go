@@ -33,7 +33,7 @@ func (d *Desk) look(ix *Index) probe {
 	pr := probe{running: d.Running != nil && d.Running(), hosts: map[string]bool{}, names: &folderNames{m: map[string]map[string]bool{}}}
 	if d.Data() != "" {
 		if pr.active = Active(d.Data()); pr.active != "" {
-			pr.activeOrg, pr.activeEmail = d.appAccount(ix, pr.active)
+			pr.activeOrg, pr.activeEmail = d.appOrg(ix, pr.active), d.accountEmail(pr.active)
 		}
 	}
 	if d.UserHome != "" {

@@ -9,14 +9,19 @@ import (
 
 // `baton desktop <id> --hide <name>` takes the session off every list it
 // shows in under that name, as the listing prints it: also a former row (no
-// longer one of baton's accounts, or the desktop app's account before), whose
-// names a current row may have now.
+// longer one of baton's accounts, nor a list the desktop app keeps), whose
+// names a current row may have now; and a list the app keeps, by what names
+// it now (its account's email, its organization).
 func TestHideReachesAFormerRow(t *testing.T) {
 	const acctN, orgN = "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "d0000000-0000-4000-8000-00000000000d"
 	for _, name := range []string{"a", "a2"} {
 		t.Run("its accounts are another Claude account now, --hide "+name, func(t *testing.T) {
 			r := newRig(t)
 			file := r.conversation(r.prof, sid)
+			// The app never kept a list there: baton makes it for the session,
+			// so once its accounts are another Claude account it is no place
+			// of anyone's but this session's.
+			must(t, os.Remove(r.placeDir(keyA)))
 			r.apply(sid, file, keyA)
 			for i := range r.d.Accounts {
 				if a := &r.d.Accounts[i]; a.ID == "a" || a.ID == "a2" {
@@ -38,7 +43,7 @@ func TestHideReachesAFormerRow(t *testing.T) {
 			}
 		})
 	}
-	t.Run("the desktop app's account before, --hide desktop", func(t *testing.T) {
+	t.Run("the desktop app's account before, --hide by its organization", func(t *testing.T) {
 		const acctY, orgY = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", "e0000000-0000-4000-8000-00000000000e"
 		keyY := acctY + "/" + orgY
 		r := newRig(t)
@@ -52,13 +57,17 @@ func TestHideReachesAFormerRow(t *testing.T) {
 		must(t, os.MkdirAll(r.placeDir(keyY), 0o700))
 		r.writeJSON(filepath.Join(r.data, "config.json"), map[string]any{"lastKnownAccountUuid": acctY})
 		v := r.view(sid, file)
-		if x, y := rowOf(v, keyX), rowOf(v, keyY); !x.Former || !x.AppOnly || !x.Checked || !y.AppOnly || y.Former {
-			t.Fatalf("setup: former %+v, now %+v", x, y)
+		if x, y := rowOf(v, keyX), rowOf(v, keyY); x.Former || !x.AppOnly || x.Active || !x.Checked || !y.AppOnly || !y.Active {
+			t.Fatalf("setup: before %+v, now %+v", x, y)
 		}
-		want, ok := v.Hide(v.Ticked(), "desktop")
+		// "desktop" is where the app is now: Y, where the session is not.
+		if _, ok := v.Hide(v.Ticked(), "desktop"); ok {
+			t.Fatal("--hide desktop took X off")
+		}
+		want, ok := v.Hide(v.Ticked(), "c0000000")
 		res := r.apply(sid, file, want...)
 		if p := r.place(sid, keyX); !ok || p != nil {
-			t.Fatalf("baton desktop <id> --hide desktop: %v %+v; the app's former account X still shows the session (place %+v)", ok, res, p)
+			t.Fatalf("baton desktop <id> --hide c0000000: %v %+v; the app's list X still shows the session (place %+v)", ok, res, p)
 		}
 	})
 	t.Run("an account of baton's named desktop", func(t *testing.T) {

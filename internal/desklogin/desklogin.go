@@ -567,6 +567,28 @@ func label(g *Login) string {
 // Known is what is kept of account acct for baton's desktop lists
 // (desktop.Desk.Known): its organization and email, and whether a sign-in
 // is kept for it. It reads only the kept meta.json.
+// KnownOrg is what the sign-ins baton keeps call organization org: the
+// organization the app was on when one was kept ("" when none names it).
+// A sign-in is to an account, which the app switches between its
+// organizations, so this only names an organization, never says where the
+// app is.
+func (l *Logins) KnownOrg(org string) string {
+	org = strings.ToLower(org)
+	if !desktop.ValidID(org) {
+		return ""
+	}
+	ents, _ := os.ReadDir(l.Store)
+	for _, e := range ents {
+		if !e.IsDir() || !desktop.ValidID(e.Name()) {
+			continue
+		}
+		if m, err := readMeta(l.acctDir(e.Name())); err == nil && strings.EqualFold(m.Org, org) && m.OrgName != "" {
+			return m.OrgName
+		}
+	}
+	return ""
+}
+
 func (l *Logins) Known(acct string) (org, email string, kept bool) {
 	if !desktop.ValidID(acct) {
 		return "", "", false

@@ -42,6 +42,10 @@ type accountView struct {
 	// check: nil until one has). UsageChecking: the window asks for them now.
 	Usage         *usage.Usage `json:"usage,omitempty"`
 	UsageChecking bool         `json:"usage_checking,omitempty"`
+	// OtherOrgs: the other organizations of this Claude account the desktop
+	// app keeps a list for, where none of baton's accounts is signed in
+	// (desktop.OrgLists): their limits are not baton's to use.
+	OtherOrgs []orgView `json:"other_orgs,omitempty"`
 	// While switching the desktop app's sign-in is on: DesktopLogin is
 	// "active" when the app is signed in to this Claude account now, "kept"
 	// when baton keeps its sign-in (only a pill: switching is on the card,
@@ -254,14 +258,23 @@ func (s *Server) state() stateView {
 	s.mu.Unlock()
 
 	now := time.Now()
+	orgs := s.orgsNow()
 	for _, a := range byPriority(reg.Accounts) {
 		ls := st.StatusOf(a.ID)
 		av := accountView{ID: a.ID, Enabled: a.Enabled, DisabledAsDuplicate: a.DisabledAsDuplicate, LoggedIn: a.LoggedIn,
 			Email: a.Email, Plan: a.Subscription, Org: a.OrgName, AuthMethod: a.AuthMethod, Priority: a.Priority,
 			Detail: ls.Detail, SigningIn: signingIn[a.ID], InUse: claude.BusyProfile(a.ProfileDir)}
-		if u, ok := usage.Load(p.UsageDir(), a.ID); ok {
+		if u, ok := desktop.AccountUsage(p.UsageDir(), reg.Accounts, a, orgs.app); ok {
 			cur := u.Current(now)
 			av.Usage = &cur
+		}
+		if own := desktop.PlaceOf(a); own != "" {
+			acct, _, _ := strings.Cut(own, "/")
+			for _, l := range orgs.lists {
+				if l.Account == acct && l.Key != own && len(l.Baton) == 0 {
+					av.OtherOrgs = append(av.OtherOrgs, s.orgView(l, reg.Accounts, orgs.app, now))
+				}
+			}
 		}
 		av.UsageChecking = s.usageChecking(a.ID)
 		if !a.CheckedAt.IsZero() {

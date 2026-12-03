@@ -88,6 +88,16 @@ func (s *Server) loginsKnown() func(acct string) (org, email string, kept bool) 
 	return desklogin.New(s.opt.Paths, accounts.Registry{}).Known
 }
 
+// loginsKnownOrg is what the sign-ins baton keeps call an organization,
+// for its desktop lists (desktop.Desk.KnownOrg). nil while switching is off.
+func (s *Server) loginsKnownOrg() func(org string) string {
+	c, err := config.Load(s.opt.Paths.Config())
+	if err != nil || !c.DesktopLoginsOn() {
+		return nil
+	}
+	return desklogin.New(s.opt.Paths, accounts.Registry{}).KnownOrg
+}
+
 // loginsSummary is what the state poll says of switching the desktop app's
 // sign-in: enough for the setting, the banner and the account rows. The
 // card reads the whole look (desktop/logins).
@@ -188,15 +198,6 @@ func (s *Server) configDesktopLogins(w http.ResponseWriter, value string, acknow
 // apiLogins is the card's content: every sign-in kept, the account the app
 // is on, whether it runs, and a switch cut off. Also while switching is off
 // (what is left from before, a switch to put back).
-func (s *Server) apiLogins(w http.ResponseWriter, r *http.Request) {
-	v, err := s.loginsView()
-	if err != nil {
-		s.loginsBroke(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, v)
-}
-
 // apiLoginsUse switches the desktop app to the sign-in kept for an account
 // (its id), and opens the app afterwards when asked. With quit (the user
 // agreed to it, the app running), the app is quit first when nothing in it

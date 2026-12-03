@@ -9,6 +9,7 @@ import (
 
 	"baton/internal/accounts"
 	"baton/internal/claude"
+	"baton/internal/desktop"
 	"baton/internal/share"
 	"baton/internal/usage"
 )
@@ -145,12 +146,15 @@ func (s *Server) usageChecking(id string) bool {
 // older than usageStale (the Accounts tab shows).
 func (s *Server) apiUsageRefresh(w http.ResponseWriter, r *http.Request) {
 	reg, _ := accounts.Load(s.opt.Paths.Accounts())
+	app := s.orgsNow().app
 	var ids []string
 	for _, a := range reg.Accounts {
 		if !usageAskable(a) {
 			continue
 		}
-		if u, ok := usage.Load(s.opt.Paths.UsageDir(), a.ID); ok && time.Since(u.Updated) < usageStale {
+		// Its place's newest report, also the desktop app's (rule 3 of
+		// internal/desktop's organizations).
+		if u, ok := desktop.AccountUsage(s.opt.Paths.UsageDir(), reg.Accounts, a, app); ok && time.Since(u.Updated) < usageStale {
 			continue
 		}
 		ids = append(ids, a.ID)

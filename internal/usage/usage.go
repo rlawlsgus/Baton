@@ -22,6 +22,10 @@ import (
 type Window struct {
 	Used     float64   `json:"used"` // percent of the window used, 0-100
 	ResetsAt time.Time `json:"resets_at"`
+	// Latest: the report did not say when the window resets (the desktop
+	// app's record), so ResetsAt is the latest it can: one window's length
+	// after the report.
+	Latest bool `json:"latest,omitempty"`
 }
 
 // Usage is an account's usage at one moment.
@@ -29,6 +33,30 @@ type Usage struct {
 	FiveHour *Window   `json:"five_hour,omitempty"`
 	SevenDay *Window   `json:"seven_day,omitempty"`
 	Updated  time.Time `json:"updated"`
+	// Source is who reported it: "" Claude Code, to baton (a session's
+	// status line, or the answer to get_usage); SourceDesktop the desktop
+	// app, in its own record.
+	Source string `json:"source,omitempty"`
+}
+
+// SourceDesktop is Usage.Source for the desktop app's record of the usage.
+const SourceDesktop = "desktop"
+
+// Window lengths, for a report that does not say when a window resets.
+const (
+	FiveHourLength = 5 * time.Hour
+	SevenDayLength = 7 * 24 * time.Hour
+)
+
+// Newest is the later of two reports of the same limits (ok: there is one).
+func Newest(a Usage, aok bool, b Usage, bok bool) (Usage, bool) {
+	switch {
+	case !aok:
+		return b, bok
+	case !bok || !b.Updated.After(a.Updated):
+		return a, true
+	}
+	return b, true
 }
 
 // FromStatusLine reads the usage from a status line payload: rate_limits
@@ -114,9 +142,9 @@ func (u Usage) Current(now time.Time) Usage {
 		if w == nil || now.Before(w.ResetsAt) {
 			return w
 		}
-		return &Window{Used: 0, ResetsAt: w.ResetsAt}
+		return &Window{Used: 0, ResetsAt: w.ResetsAt, Latest: w.Latest}
 	}
-	return Usage{FiveHour: fix(u.FiveHour), SevenDay: fix(u.SevenDay), Updated: u.Updated}
+	return Usage{FiveHour: fix(u.FiveHour), SevenDay: fix(u.SevenDay), Updated: u.Updated, Source: u.Source}
 }
 
 func path(dir, account string) string { return filepath.Join(dir, account+".json") }

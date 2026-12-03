@@ -170,6 +170,11 @@ const T = {
     st_blocked: '차단됨', st_off: '꺼짐', st_dup: '같은 계정 중복', st_signing: '로그인 진행 중…',
     kept: '로그인됨', checked_at: '{t} 확인', not_checked: '아직 확인 안 함',
     use_5h: '5시간 한도', use_7d: '주간 한도', use_resets: '{t} 초기화', use_asof: '{t} 기준',
+    use_resets_by: '늦어도 {t} 초기화', use_asof_app: '데스크톱 앱 기록 · {t} 기준', use_no_limits: '보고된 한도가 없습니다.',
+    use_latest_tip: '데스크톱 앱 기록에는 초기화 시각이 없어서, 기록 시각에 한도 구간 길이(5시간, 7일)를 더한 시각, 곧 늦어도 초기화되는 시각을 보여 줍니다.',
+    org_unnamed: '조직 {id}…', org_current: '앱이 지금 쓰는 조직', org_current_tip: '데스크톱 앱이 지금 이 조직에 있습니다(앱의 마지막 사용량 기록 기준).',
+    org_no_usage: '아직 사용량 기록이 없습니다.', org_others: '이 Claude 계정의 다른 조직 {n}개 (baton 계정 아님)',
+    org_others_hint: '이 조직들의 한도는 baton이 쓰지 않습니다. 쓰려면 계정을 추가하고 로그인할 때 그 조직을 고르세요. 데스크톱 앱은 로그인 한 번으로 조직을 바꾸지만, baton 계정(Claude Code 로그인)은 로그인할 때 고른 조직에 묶입니다.',
     use_unknown: '아직 사용량을 받지 못했습니다. 로그인 상태 확인을 누르면 Claude Code에 물어봅니다.',
     use_checking: '사용량 확인 중…',
     login_again: '다시 로그인', enabled_label: '자동 전환에 사용', use_short: '사용', up: '위로', down: '아래로', remove: '삭제',
@@ -327,7 +332,8 @@ const T = {
     dk_btn: '데스크톱 앱에 표시할 계정 선택', dk_btn_wait: '첫 메시지를 보낸 뒤에 데스크톱 앱에 표시할 수 있습니다.',
     dk_title: 'Claude 데스크톱 앱에 표시', dk_loading: '데스크톱 앱을 살펴보는 중…', dk_apply: '적용',
     dk_intro: '이 세션을 Code 탭 목록에 보여 줄 Claude 데스크톱 앱 계정을 고르세요. 체크하지 않은 계정에서는 보이지 않습니다. 아무것도 업로드되지 않으며, 데스크톱 앱이 이 컴퓨터에 있는 같은 대화를 엽니다.',
-    dk_active: '지금 데스크톱 앱에 로그인된 계정', dk_used: '데스크톱 앱에서 이 계정으로 바꾸면 보입니다',
+    dk_active: '지금 데스크톱 앱에 로그인된 계정', dk_used: '데스크톱 앱에서 이 계정이나 조직으로 바꾸면 보입니다',
+    dk_current: '지금 데스크톱 앱이 보여 주는 목록',
     dk_unused: '아직 데스크톱 앱에서 쓴 적이 없는 계정입니다. 데스크톱 앱에서 이 계정으로 로그인하면 보입니다',
     dk_same: '{a}, {b}은(는) 같은 Claude 계정입니다.', dk_app_only: 'Claude 데스크톱 앱에 지금 로그인된 계정', dk_app_only_note: 'baton 계정이 아닙니다.',
     dk_former: '더 이상 baton 계정이 아닙니다. 체크를 해제하면 이 목록에서 빠집니다.', dk_app_former: '데스크톱 앱의 다른 계정',
@@ -677,6 +683,11 @@ const T = {
     st_blocked: 'Blocked', st_off: 'Off', st_dup: 'Duplicate account', st_signing: 'Signing in…',
     kept: 'Signed in', checked_at: 'checked {t}', not_checked: 'not checked yet',
     use_5h: '5-hour limit', use_7d: 'Weekly limit', use_resets: 'resets {t}', use_asof: 'as of {t}',
+    use_resets_by: 'resets by {t}', use_asof_app: 'desktop app\'s record, as of {t}', use_no_limits: 'No plan limits reported.',
+    use_latest_tip: 'The desktop app\'s record does not say when the window resets, so this is the latest it can: the record\'s time plus the window\'s length (5 hours, 7 days).',
+    org_unnamed: 'Organization {id}…', org_current: 'The app is on it', org_current_tip: 'The desktop app is on this organization now (by its latest usage record).',
+    org_no_usage: 'No usage reported yet.', org_others: '{n} more organization(s) of this Claude account (not baton accounts)',
+    org_others_hint: 'baton does not use these organizations\' limits. To use one, add an account and choose that organization when you sign in. The desktop app switches organizations within one sign-in, but a baton account (a Claude Code sign-in) stays with the organization chosen at sign-in.',
     use_unknown: 'No usage yet. Check sign-ins asks Claude Code for it.',
     use_checking: 'Checking usage…',
     login_again: 'Sign in again', enabled_label: 'Use for switching', use_short: 'Use', up: 'Up', down: 'Down', remove: 'Remove',
@@ -827,7 +838,8 @@ const T = {
     dk_btn: 'Choose desktop app accounts', dk_btn_wait: 'It can show in the desktop app after its first message.',
     dk_title: 'Show in the Claude desktop app', dk_loading: 'Looking at the desktop app…', dk_apply: 'Apply',
     dk_intro: 'Pick the accounts whose Claude desktop app lists this session in its Code tab. It is not listed for the accounts you leave unticked. Nothing is uploaded: the desktop app opens the same conversation on this computer.',
-    dk_active: 'Signed in to the desktop app now', dk_used: 'Shows when you switch to this account in the desktop app',
+    dk_active: 'Signed in to the desktop app now', dk_used: 'Shows when you switch the desktop app to this account or organization',
+    dk_current: 'The list the desktop app shows now',
     dk_unused: 'Not used in the desktop app yet: it shows once you sign in with this account there',
     dk_same: '{a} and {b} are the same Claude account.', dk_app_only: 'The account the Claude desktop app is signed in to', dk_app_only_note: 'Not one of baton\'s accounts.',
     dk_former: 'No longer one of baton\'s accounts; untick it to take the session off this list.', dk_app_former: 'Another account of the desktop app',
@@ -1707,6 +1719,8 @@ function desktopRow(v, p, picked) {
   const names = p.accounts || [];
   const fixed = p.locked || p.disabled;
   const label = p.app_only ? (p.email || t(p.former ? 'dk_app_former' : 'dk_app_only')) : names.join(', ');
+  // Each list is an account in one organization (an account can be in several).
+  const org = p.key ? orgName({ name: p.org, org: p.key.split('/')[1] }) : '';
   const notes = [];
   if (p.app_only) notes.push(t('dk_app_only_note'));
   else if (p.former) notes.push(t('dk_former'));
@@ -1717,7 +1731,9 @@ function desktopRow(v, p, picked) {
   if (p.kept && !p.active) notes.push(t('dk_kept'));
   if (p.auto) notes.push(t('dk_auto'));
   else if (p.off && S.state.config.desktop_show_all) notes.push(t('dk_off'));
-  const state = !p.key ? '' : p.active ? t('dk_active') : p.used ? t('dk_used') : t('dk_unused');
+  // Where the app is: the list it shows, when its organization is known (current); else its account,
+  // any list of which it may show (active).
+  const state = !p.key ? '' : p.current ? t('dk_current') : p.active ? t('dk_active') : p.used ? t('dk_used') : t('dk_unused');
   const box = h('input', { type: 'checkbox', checked: p.locked ? p.checked : picked.has(p.key), disabled: fixed,
     onchange: (e) => {
       if (e.target.checked) picked.add(p.key); else picked.delete(p.key);
@@ -1725,7 +1741,8 @@ function desktopRow(v, p, picked) {
     } });
   const row = h('label', { class: 'choice dk' + (box.checked && !fixed ? ' selected' : '') + (fixed ? ' off' : '') }, box,
     h('span', { class: 'grow' },
-      h('b', {}, h('span', { text: label }), p.email && !p.app_only ? h('span', { class: 'dk-email', text: p.email }) : null),
+      h('b', {}, h('span', { text: label }), p.email && !p.app_only ? h('span', { class: 'dk-email', text: p.email }) : null,
+        org ? h('span', { class: 'dk-email', text: org }) : null),
       state ? h('span', { class: 'small muted', text: state }) : null,
       notes.map((n) => h('span', { class: 'small dk-note' + (p.why === 'deleted' || p.why === 'released' ? ' warn-text' : ''), text: n }))));
   return row;
@@ -2327,6 +2344,11 @@ function accountRow(st, a, i) {
       h('div', { class: 'sub', text: [a.email, a.plan, a.org].filter(Boolean).join(' · ') || '—' }),
       loginLine ? h('div', { class: 'sub', text: loginLine }) : null,
       usageBlock(a),
+      // The other organizations of its Claude account, where none of baton's accounts is signed in.
+      (a.other_orgs || []).length ? h('div', { class: 'other-orgs' },
+        h('div', { class: 'small', text: t('org_others', { n: a.other_orgs.length }) }),
+        orgsFirstCurrent(a.other_orgs).map(orgLine),
+        h('div', { class: 'small muted', text: t('org_others_hint') })) : null,
       a.status === 'blocked' && !a.disabled_as_duplicate ? h('div', { class: 'small', text: t('blocked_hint') }) : null,
       a.disabled_as_duplicate ? h('div', { class: 'small', text: t('dup_hint') }) : null),
     h('div', { class: 'actions' },
@@ -2340,8 +2362,9 @@ function accountRow(st, a, i) {
       h('button', { class: 'btn ghost danger', text: t('remove'), onclick: () => openRemove(a.id) })));
 }
 
-// usageBlock shows an account's 5-hour and weekly limits as a baton session
-// on it last saw them.
+// usageBlock shows the 5-hour and weekly limits of an account (or of one place, an account in
+// one organization) as last reported: by Claude Code to baton, or in the desktop app's own record,
+// which does not say when a window resets (only by when it surely has: latest).
 function usageBlock(a) {
   const u = a.usage;
   const checking = a.usage_checking ? h('span', { class: 'small muted' }, h('span', { class: 'spin' }), ' ', t('use_checking')) : null;
@@ -2351,14 +2374,34 @@ function usageBlock(a) {
     const pct = Math.max(0, Math.min(100, w.used));
     const fill = h('span', { class: 'fill ' + (pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : 'ok') });
     fill.style.width = pct + '%'; // CSSOM: the page's CSP allows no inline style attributes
+    // A window not started yet has no reset time.
+    const reset = !w.resets_at || w.resets_at.startsWith('0001') ? ''
+      : t(w.latest ? 'use_resets_by' : 'use_resets', { t: clock(w.resets_at) });
     return h('div', { class: 'usage-row' }, h('span', { class: 'usage-label', text: label }),
       h('span', { class: 'meter', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(pct)), 'aria-label': label }, fill),
       h('span', { class: 'usage-num', text: Math.round(pct) + '%' }),
-      // A window not started yet has no reset time.
-      h('span', { class: 'usage-reset', text: w.resets_at && !w.resets_at.startsWith('0001') ? t('use_resets', { t: clock(w.resets_at) }) : '' }));
+      h('span', { class: 'usage-reset', title: w.latest ? t('use_latest_tip') : '', text: reset }));
   };
+  const asof = t(u.source === 'desktop' ? 'use_asof_app' : 'use_asof', { t: ago(u.updated) });
   return h('div', { class: 'usage' }, one(t('use_5h'), u.five_hour), one(t('use_7d'), u.seven_day),
-    h('div', { class: 'sub small' }, h('span', { text: t('use_asof', { t: ago(u.updated) }) }), checking ? ' · ' : null, checking));
+    !u.five_hour && !u.seven_day ? h('div', { class: 'sub small', text: t('use_no_limits') }) : null,
+    h('div', { class: 'sub small' }, h('span', { text: asof }), checking ? ' · ' : null, checking));
+}
+
+// orgsFirstCurrent is a list of organizations with the one the desktop app is on first.
+function orgsFirstCurrent(list) { return list.slice().sort((x, y) => (y.current ? 1 : 0) - (x.current ? 1 : 0)); }
+
+// orgName names an organization: its name, else the start of its id.
+function orgName(o) { return o.name || t('org_unnamed', { id: (o.org || '').slice(0, 8) }); }
+
+// orgLine is one organization of a Claude account: its name, whether the desktop app is on it,
+// baton's accounts on it, and its usage (internal/desktop's places).
+function orgLine(o) {
+  return h('div', { class: 'org-line' },
+    h('div', { class: 'small org-name' }, h('span', { text: orgName(o) }),
+      o.current ? h('span', { class: 'pill ok', text: t('org_current'), title: t('org_current_tip') }) : null,
+      (o.baton || []).length ? h('span', { class: 'pill info', text: t('dl_baton', { a: o.baton.join(', ') }) }) : null),
+    o.usage ? usageBlock({ usage: o.usage, logged_in: true, enabled: true }) : h('div', { class: 'sub small', text: t('org_no_usage') }));
 }
 
 // retryEmail is the address a new sign-in of a pre-fills: its own, but not
@@ -2544,7 +2587,7 @@ function loginErr(e) {
 async function loadLogins(key) {
   S.dl.loading = true;
   try { S.dl.view = await api('desktop/logins'); S.dl.err = null; } catch (e) { S.dl.err = e; }
-  S.dl.key = key; S.dl.loading = false;
+  S.dl.key = key; S.dl.at = Date.now(); S.dl.loading = false;
   if (S.tab === 'accounts') render();
 }
 
@@ -2563,7 +2606,9 @@ function loginsCard(st) {
   const dl = st.desktop_logins;
   if (!dl || !dl.on) return null;
   const key = JSON.stringify([dl, st.accounts.map((a) => [a.id, a.desktop_login || '', !!a.desktop_kept])]);
-  if (S.dl.key !== key && !S.dl.loading) loadLogins(key);
+  // Read again on a change, and every minute for the organizations' usage (the app records it
+  // every quarter of an hour).
+  if ((S.dl.key !== key || Date.now() - (S.dl.at || 0) > 60e3) && !S.dl.loading) loadLogins(key);
   const v = S.dl.view, busy = S.dl.busy;
   const unnamed = (v && v.unnamed) || [];
   const left = dl.kept + (dl.unnamed || 0);
@@ -2597,7 +2642,10 @@ function loginRow(dl, g, busy) {
   const why = g.active ? t('dl_use_now') : !g.kept ? t('dl_use_not_kept')
     : g.damaged ? t('err_dl_damaged') : dl.problem ? loginErr({ code: dl.problem, details: dl.problem_detail }) : '';
   const baton = g.baton || [];
-  const who = [g.email, g.org_name].filter(Boolean).join(' · ');
+  // A sign-in is to an account: the app switches between its organizations, each listed with its
+  // usage, the one it is on first.
+  const orgs = orgsFirstCurrent(((S.dl.view && S.dl.view.orgs) || {})[g.account] || []);
+  const who = g.email || '';
   return h('div', { class: 'row dl' },
     h('div', { class: 'grow' },
       h('div', { class: 'title' }, h('span', { text: g.label }),
@@ -2607,7 +2655,8 @@ function loginRow(dl, g, busy) {
           : g.damaged ? h('span', { class: 'pill bad', text: t('dl_damaged_pill'), title: t('err_dl_damaged') })
             : h('span', { class: 'pill off', text: t('dl_kept', { t: g.kept_at ? ago(g.kept_at) : '' }) })),
       who ? h('div', { class: 'sub', text: who }) : null,
-      !g.kept ? h('div', { class: 'sub', text: t('dl_not_kept') }) : null),
+      !g.kept ? h('div', { class: 'sub', text: t('dl_not_kept') }) : null,
+      orgs.length ? h('div', { class: 'dl-orgs' }, orgs.map(orgLine)) : null),
     h('div', { class: 'actions' },
       h('button', { class: 'btn primary', text: t('dl_use'), disabled: busy || !!why, title: why || (dl.running ? t('dl_running') : ''),
         onclick: () => (dl.running ? openQuitSwitch(g) : switchLogin(g)) }),

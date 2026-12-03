@@ -43,22 +43,28 @@ func TestKnownNamesTheAppsAccounts(t *testing.T) {
 	}
 	r.apply(sid, file, keyX)
 
-	// Switched to Y, none of baton's either: X is a former row, named by its
-	// email; each goes by its own email, and "desktop" by both.
+	// Switched to Y, none of baton's either: X's lists stay offered (the app
+	// keeps them), named by its email; each account goes by its own email,
+	// and "desktop" by where the app is now. X is in two organizations: its
+	// email names both, so --show needs the organization.
 	must(t, os.MkdirAll(r.placeDir(keyY), 0o700))
 	r.writeJSON(filepath.Join(r.data, "config.json"), map[string]any{"lastKnownAccountUuid": acctY})
 	v = r.view(sid, file)
 	x, y := rowOf(v, keyX), rowOf(v, keyY)
-	if !x.Former || !x.AppOnly || x.Email != "x@example.com" || !y.AppOnly || !y.Active || y.Email != "y@example.com" {
+	if x.Former || !x.AppOnly || x.Active || x.Email != "x@example.com" || !y.AppOnly || !y.Active || y.Email != "y@example.com" {
 		t.Fatalf("two of the app's accounts: %+v", v.Rows)
 	}
-	if n := v.Named("x@example.com"); len(n) != 1 || n[0].Key != keyX {
+	n := v.Named("x@example.com")
+	if _, ok := Unique(n); len(n) != 2 || ok {
 		t.Fatalf("by X's email: %+v", n)
+	}
+	if n := v.Named("c0000000"); len(n) != 1 || n[0].Key != keyX {
+		t.Fatalf("by X's organization: %+v", n)
 	}
 	if n := v.Named("Y@example.com"); len(n) != 1 || n[0].Key != keyY {
 		t.Fatalf("by Y's email: %+v", n)
 	}
-	if n := v.Named("desktop"); len(n) != 2 {
+	if n := v.Named("desktop"); len(n) != 1 || n[0].Key != keyY {
 		t.Fatalf("desktop: %+v", n)
 	}
 	want, ok := v.Hide(v.Ticked(), "x@example.com")
@@ -87,11 +93,28 @@ func TestBadgesKnown(t *testing.T) {
 		}
 		return "", "", false
 	}
-	if b := ix.BadgesKnown(known)[sid]; !slices.Equal(b.Places, []string{"a", "eeeeeeee", "x@example.com"}) {
+	if b := ix.BadgesKnown(known, nil)[sid]; !slices.Equal(b.Places, []string{"a", "eeeeeeee", "x@example.com"}) {
 		t.Fatalf("with what is kept: %v", b.Places)
 	}
 	one := Index{Threads: []*Thread{{Session: sid, Places: map[string]*Place{keyX: {Key: keyX, State: stateShown}}}}}
-	if b := one.BadgesKnown(func(string) (string, string, bool) { return "", "", false })[sid]; !slices.Equal(b.Places, []string{""}) {
+	if b := one.BadgesKnown(func(string) (string, string, bool) { return "", "", false }, nil)[sid]; !slices.Equal(b.Places, []string{""}) {
 		t.Fatalf("one of the app's, unknown: %v", b.Places)
+	}
+	// Shown in two organizations of one account: each by its organization
+	// too, named where anything names it, else by the start of its id.
+	keyXA := acctX + "/" + orgA
+	two := Index{Threads: []*Thread{{Session: sid, Places: map[string]*Place{
+		keyX:  {Key: keyX, State: stateShown},
+		keyXA: {Key: keyXA, State: stateShown},
+		keyA:  {Key: keyA, State: stateShown, Label: "a"},
+	}}}}
+	name := func(org string) string {
+		if org == orgA {
+			return "A's org"
+		}
+		return ""
+	}
+	if b := two.BadgesKnown(known, name)[sid]; !slices.Equal(b.Places, []string{"a", "x@example.com · A's org", "x@example.com · c0000000"}) {
+		t.Fatalf("two organizations of one account: %v", b.Places)
 	}
 }

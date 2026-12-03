@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"baton/internal/accounts"
-	"baton/internal/claude"
 )
 
 // Row is one place a session can be shown: one account's list in the
@@ -23,8 +22,13 @@ type Row struct {
 	Active   bool     `json:"active"`             // the desktop app is signed in to it now
 	Used     bool     `json:"used"`               // the app has a list for it already
 	Checked  bool     `json:"checked"`            // the session shows there
-	Locked   bool     `json:"locked"`             // the desktop app's own record: baton leaves it as it is
-	Disabled bool     `json:"disabled"`           // cannot be chosen
+	// Current: the desktop app is on this list (its account, in the
+	// organization it last recorded; see OrgList.Current). Active says less:
+	// the list may be the one the app shows (its account, in any of its
+	// organizations while which one is not known).
+	Current  bool `json:"current,omitempty"`
+	Locked   bool `json:"locked"`   // the desktop app's own record: baton leaves it as it is
+	Disabled bool `json:"disabled"` // cannot be chosen
 	// Why, for a locked or disabled row, or one with a note: own (made in
 	// the desktop app), imported (the app's own record of a conversation it
 	// brought into the list from elsewhere), archived (the app's own,
@@ -144,19 +148,25 @@ func (v View) Ticked() []string {
 }
 
 // Named are the rows `baton desktop` means by name: one of baton's account
-// names, or "desktop" for the desktop app's own account when it is none of
-// baton's. The first is the one --show ticks: a row of the accounts comes
-// before a former one (see Row.Former), which has the names it had, and a
-// current row may have those now. An account of baton's named "desktop"
-// is that account: the app's own then goes by no name. The app may have
-// been on several accounts none of baton's (its sign-in switched): each
-// also goes by its email address, when that is known.
+// names (its one place), "desktop" for the desktop app's own lists where
+// it is now (none of baton's: the account it is signed in to, in the
+// organization it is on, or in any of them while that is not known), an
+// email address for the lists of that account none of baton's, or an
+// organization's name or the start of its id (8 or more hex digits) for
+// that organization's lists. Rows of the accounts come before former ones
+// (see Row.Former), which have the names they had, and a current row may
+// have those now. An account of baton's named "desktop" is that account:
+// the app's own then goes by no name. --show ticks a name only when it
+// means one current row (see Unique).
 func (v View) Named(name string) []Row {
 	app := name == "desktop" && !slices.ContainsFunc(v.Rows, func(r Row) bool { return slices.Contains(r.Accounts, name) })
+	low := strings.ToLower(name)
 	var now, former []Row
 	for _, r := range v.Rows {
+		_, org, _ := strings.Cut(r.Key, "/")
 		byEmail := r.AppOnly && r.Email != "" && strings.EqualFold(r.Email, name)
-		if !slices.Contains(r.Accounts, name) && !(r.AppOnly && app) && !byEmail {
+		byOrg := org != "" && (r.Org != "" && strings.EqualFold(r.Org, name) || len(low) >= 8 && strings.HasPrefix(org, low))
+		if !slices.Contains(r.Accounts, name) && !(r.AppOnly && app && r.Active) && !byEmail && !byOrg {
 			continue
 		}
 		if r.Former {
@@ -166,6 +176,25 @@ func (v View) Named(name string) []Row {
 		}
 	}
 	return append(now, former...)
+}
+
+// Unique is the one row rows (from Named) mean for --show: the one row of
+// the accounts among them, else the first former one. ok is false when more
+// than one row of the accounts fits: the name then needs its organization.
+func Unique(rows []Row) (Row, bool) {
+	var now []Row
+	for _, r := range rows {
+		if !r.Former {
+			now = append(now, r)
+		}
+	}
+	switch {
+	case len(now) == 1:
+		return now[0], true
+	case len(now) == 0 && len(rows) > 0:
+		return rows[0], true
+	}
+	return Row{}, false
 }
 
 // Hide is want, the places a client sends back for view v, without every
@@ -202,7 +231,7 @@ func (d *Desk) view(ix *Index, c Conversation, pr probe) View {
 	if !v.Split { // a split says it all: the second name is another file now
 		v.Problem = d.linkProblem(c.Transcript)
 	}
-	rows := d.rows(pr)
+	rows := d.rows(ix, pr)
 	if t != nil {
 		var keys []string
 		for k, p := range t.Places {
@@ -341,35 +370,21 @@ func (d *Desk) ownRecord(ix *Index, pr probe, r *Row, dir, id string) {
 	}
 }
 
-// rows are the places to offer: one per Claude account (and organization)
-// of baton's accounts, several of baton's accounts on one being one row,
-// plus the desktop app's own account when it is none of them. Accounts that
-// cannot have a list in the desktop app come last, as rows that cannot be
-// chosen.
-func (d *Desk) rows(pr probe) []Row {
+// rows are the places to offer (rule 1, see OrgLists): one per Claude
+// account and organization, baton's accounts' first (several of baton's
+// accounts on one being one row), then the others the desktop app keeps a
+// list for. Accounts that cannot have a list in the desktop app come last,
+// as rows that cannot be chosen.
+func (d *Desk) rows(ix *Index, pr probe) []Row {
 	var rows, none []Row
-	at := map[string]int{}
 	for _, a := range byPriority(d.Accounts) {
-		key, why, provider := accountPlace(a)
-		if why != "" {
+		if _, why, provider := accountPlace(a); why != "" {
 			none = append(none, Row{Accounts: []string{a.ID}, Email: a.Email, Org: a.OrgName, Disabled: true, Why: why, Provider: provider})
-			continue
-		}
-		if i, ok := at[key]; ok {
-			rows[i].Accounts = append(rows[i].Accounts, a.ID)
-			continue
-		}
-		at[key] = len(rows)
-		rows = append(rows, Row{Key: key, Accounts: []string{a.ID}, Email: a.Email, Org: a.OrgName})
-	}
-	if pr.active != "" && pr.activeOrg != "" {
-		ours := slices.ContainsFunc(rows, func(r Row) bool { return strings.HasPrefix(r.Key, pr.active+"/") })
-		if !ours {
-			rows = append(rows, Row{Key: pr.active + "/" + pr.activeOrg, Email: pr.activeEmail, AppOnly: true})
 		}
 	}
-	for i := range rows {
-		rows[i].Active = pr.isCurrent(rows[i].Key)
+	for _, l := range d.orgLists(ix, pr.active) {
+		rows = append(rows, Row{Key: l.Key, Accounts: l.Baton, Email: l.Email, Org: l.Name, AppOnly: len(l.Baton) == 0,
+			Active: pr.isCurrent(l.Key), Current: l.Current})
 	}
 	return append(rows, none...)
 }
@@ -397,47 +412,6 @@ func accountPlace(a accounts.Account) (key, why, provider string) {
 		return "", "unknown", ""
 	}
 	return acct + "/" + org, "", ""
-}
-
-// appAccount is what is known of the desktop app's account active: its
-// organization, when that is plain (the app has a list for one only, or
-// the user's own Claude Code, which the app's Code tab signs in, names it),
-// and its email address from there (shown in the window, never kept).
-//
-// A folder baton made itself (to show a session there) says nothing of what
-// the app uses, until the app has something of its own in it.
-func (d *Desk) appAccount(ix *Index, active string) (org, email string) {
-	var orgs []string
-	ents, _ := os.ReadDir(filepath.Join(d.Data(), sessionsDir, active))
-	for _, e := range ents {
-		o := strings.ToLower(e.Name())
-		if e.IsDir() && validID(o) && (ix == nil || ix.appUsed(active+"/"+o, filepath.Join(d.Data(), sessionsDir, active, e.Name()))) {
-			orgs = append(orgs, o)
-		}
-	}
-	if d.UserHome != "" {
-		if acct, o, e := claude.OAuthIdentity(claude.UserClaudeJSONDir(d.UserHome)); acct == active {
-			email = e
-			if validID(o) {
-				org = o
-			}
-		}
-	}
-	if org == "" && len(orgs) == 1 {
-		org = orgs[0]
-	}
-	if (org == "" || email == "") && d.Known != nil {
-		// What baton kept when the app was on it last: right after a switch
-		// to it, the user's own Claude Code still names the one before.
-		ko, ke, _ := d.Known(active)
-		if org == "" && validID(ko) {
-			org = ko
-		}
-		if email == "" {
-			email = ke
-		}
-	}
-	return org, email
 }
 
 // Result says what Apply changed, for the message the window shows.
