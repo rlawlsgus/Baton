@@ -313,7 +313,7 @@ the app runs, baton quits it for the switch and opens it again, once nothing in 
    Accounts tab then has a **Claude desktop app sign-in** card.
 2. **Add an account to the desktop app** keeps the app's sign-in and empties it on this PC only.
    Sign in to your other account in the app (one email code).
-3. From then on, **Switch the desktop app to this account** on a row of the card switches it.
+3. From then on, **Switch to this account** on a row of the card switches it.
    If the app runs, baton asks first, then quits it, switches it and opens it again. With *Open
    the desktop app afterwards* ticked, baton also opens an app that was quit.
 
@@ -791,8 +791,17 @@ baton keeps its data in `%LOCALAPPDATA%\baton` (`BATON_HOME` changes this):
     the other organizations of its Claude account (none of baton's) with theirs. The desktop
     sign-in card lists every organization of each account.
   - A place's usage is its newest report: Claude Code's to baton, or the desktop app's record.
-    The app's record does not say when a window resets, so the card says when it resets at the
-    latest (the record's time plus 5 hours or 7 days), and it counts as reset after that.
+    The app's record does not say when a window resets. When Claude Code reported the same
+    window earlier (it resets after the record), that time shows; otherwise none does, and the
+    window counts as reset once it surely has (5 hours or 7 days after the record).
+  - A plan with neither limit (the Free plan, where Claude Code cannot be used) shows *No 5-hour
+    or weekly limit*: a limit not used is recorded as 0%, so a missing one is not in the plan.
+  - When Claude Code gets no usage from Anthropic for a baton account, the card says *Usage
+    unavailable* and when, beside the last numbers. That is what an organization whose plan has
+    ended (a cancelled Team plan) answers, and Claude Code cannot be used there; it is the same
+    when Anthropic cannot be reached. baton asks again after 5 minutes, not every minute.
+  - An organization's name comes only from a Claude Code sign-in (your own, or a baton
+    account's). One neither has signed in to shows the start of its id.
 - **Update checks go to GitHub.** The window reads the releases feed of baton's GitHub page
   (`github.com/rlawlsgus/Baton/releases.atom`) and the newest release's `checksums.txt` when it
   opens and every few hours after that (`baton config check_updates false` turns this off;

@@ -18,7 +18,9 @@ import (
 // the same in every account. A place's usage is its newest report: the
 // app's record counts for the place of the one account it keeps a list for
 // in that organization (for none when there are two), and its windows reset
-// at the latest a window's length after it.
+// when an earlier report of Claude Code's says, if after the record, and
+// surely a window's length after it. A later time Claude Code did not get
+// the usage goes with the place's usage.
 func TestOrgRules(t *testing.T) {
 	r := newRig(t)
 	orgA2 := "a0000000-0000-4000-8000-0000000000a2"
@@ -88,8 +90,12 @@ func TestOrgRules(t *testing.T) {
 	dir := filepath.Join(r.root, "usage")
 	must(t, usage.Save(dir, "a", usage.Usage{SevenDay: &usage.Window{Used: 5, ResetsAt: now.Add(time.Hour)}, Updated: now.Add(-3 * time.Hour)}))
 	must(t, usage.Save(dir, "a2", usage.Usage{SevenDay: &usage.Window{Used: 7, ResetsAt: now.Add(time.Hour)}, Updated: now.Add(-2 * time.Hour)}))
-	if u, ok := AccountUsage(dir, r.d.Accounts, r.d.Accounts[2], app); !ok || u.Source != usage.SourceDesktop || u.FiveHour.Used != 40 {
-		t.Fatalf("a2: %+v", u)
+	// The record's weekly window resets when baton's earlier report says (an
+	// hour from now, after the record); its 5 hours only by when they surely
+	// have.
+	if u, ok := AccountUsage(dir, r.d.Accounts, r.d.Accounts[2], app); !ok || u.Source != usage.SourceDesktop || u.FiveHour.Used != 40 ||
+		!u.FiveHour.Latest || u.SevenDay.Used != 50 || u.SevenDay.Latest || !u.SevenDay.ResetsAt.Equal(now.Add(time.Hour).UTC()) {
+		t.Fatalf("a2: %+v 5h %+v week %+v", u, u.FiveHour, u.SevenDay)
 	}
 	if u, ok := AccountUsage(dir, r.d.Accounts, r.d.Accounts[0], app); !ok || u.Source != "" || u.SevenDay.Used != 5 {
 		t.Fatalf("a: %+v", u)
@@ -100,6 +106,16 @@ func TestOrgRules(t *testing.T) {
 	}
 	if u, ok := PlaceUsage(dir, r.d.Accounts, keyXA, app); ok {
 		t.Fatalf("a place with no report: %+v", u)
+	}
+	// Claude Code did not get the usage after the newest report: the place's
+	// usage says when, with that report; a place with none says only when.
+	must(t, usage.SaveUnread(dir, "a2", now.Add(time.Minute)))
+	if u, ok := PlaceUsage(dir, r.d.Accounts, keyA2, app); !ok || u.SevenDay.Used != 9 || !u.Unread.Equal(now.Add(time.Minute).UTC()) {
+		t.Fatalf("a2 after none was got: %+v", u)
+	}
+	must(t, usage.SaveUnread(dir, "b", now))
+	if u, ok := PlaceUsage(dir, r.d.Accounts, keyB, app); !ok || u.Reported() || !u.Unread.Equal(now.UTC()) {
+		t.Fatalf("b, none ever got: %+v", u)
 	}
 
 	// No record, or one of a version baton does not read: nothing is known.

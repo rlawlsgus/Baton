@@ -17,7 +17,8 @@ import (
 // Plan usage between sessions. A session's status line keeps the usage of
 // the account it runs on current; for the others the window asks Claude Code
 // (usage.Ask): when the Accounts tab shows, for the accounts whose numbers
-// are older than usageStale, and after a Claude Code of the user's own setup
+// are older than usageStale (and not asked for since: an answer without
+// them counts), and after a Claude Code of the user's own setup
 // (the desktop app's Code tab, a terminal, an IDE) finished a reply, for the
 // baton accounts that are its Claude account (the limits are the account's,
 // wherever it is used). "Check sign-ins" asks for every account (`baton
@@ -153,8 +154,8 @@ func (s *Server) apiUsageRefresh(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		// Its place's newest report, also the desktop app's (rule 3 of
-		// internal/desktop's organizations).
-		if u, ok := desktop.AccountUsage(s.opt.Paths.UsageDir(), reg.Accounts, a, app); ok && time.Since(u.Updated) < usageStale {
+		// internal/desktop's organizations), or a later answer without one.
+		if u, ok := desktop.AccountUsage(s.opt.Paths.UsageDir(), reg.Accounts, a, app); ok && time.Since(u.Checked()) < usageStale {
 			continue
 		}
 		ids = append(ids, a.ID)

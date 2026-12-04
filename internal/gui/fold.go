@@ -52,7 +52,9 @@ func foldParts(list []conversationView, later map[string][]string) []conversatio
 		}
 	}
 	at := map[string]int{} // a group's row in out
-	var out []conversationView
+	// Never nil: no conversation at all is the empty list, not null (the window
+	// reads null as not read yet, and would ask again at once, over and over).
+	out := make([]conversationView, 0, len(list))
 	for _, c := range list {
 		id := strings.ToLower(c.SessionID)
 		root := find(id)

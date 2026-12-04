@@ -12,7 +12,7 @@ const T = {
     theme_label: '화면 테마', theme_title: '창 색: Windows 설정을 따르거나, 늘 밝게 또는 어둡게',
     theme_auto: '◐ 자동', theme_light: '☀ 라이트', theme_dark: '☾ 다크',
     // sessions
-    sessions_title: '실행 중인 세션', sessions_sub: '세션은 각각 별도의 창에서 실행됩니다. 이 창을 닫아도 세션은 계속됩니다.',
+    sessions_title: '실행 중인 세션', 
     new_session: '새 세션 시작', no_sessions_title: '실행 중인 세션이 없습니다',
     no_sessions_body: '작업할 폴더를 골라 Claude Code를 시작하세요. 한도에 걸리면 baton이 같은 대화를 다음 계정에서 이어 갑니다.',
     need_account_first: '먼저 계정을 추가하세요.', go_accounts: '계정 추가하러 가기',
@@ -37,12 +37,12 @@ const T = {
     cl_waiting_hint: '세션 창에서 답해야 계속됩니다: {w}', ctx: '컨텍스트 {p}% 사용',
     ch_none: '바뀐 파일 없음', ch_files: '파일 {n}개', ch_files1: '파일 1개', ch_btn: '변경사항', ch_title: '{f}의 변경사항',
     ch_norepo: 'git 저장소가 아닌 폴더라 변경사항을 볼 수 없습니다.', ch_nogit: 'git을 찾지 못했습니다. Git for Windows를 설치하면 변경사항을 볼 수 있습니다.',
-    ch_note: '마지막 커밋 이후 이 폴더에서 바뀐 파일입니다(커밋하지 않은 것, 새 파일 포함).', ch_loading: '변경사항을 읽는 중…', ch_error: 'git이 변경사항을 읽지 못했습니다: {e}',
+    ch_loading: '변경사항을 읽는 중…', ch_error: 'git이 변경사항을 읽지 못했습니다: {e}',
     gs_modified: '수정', gs_added: '추가', gs_deleted: '삭제', gs_renamed: '이름 바뀜', gs_untracked: '새 파일', gs_conflict: '충돌',
     also_open_hint: '이 대화가 {w}에서도 열려 있습니다. Claude가 지금 응답을 마치면 baton이 이 세션을 사본으로 옮깁니다.',
     ao_desktop: 'Claude 데스크톱 앱', ao_terminal: '터미널', ao_vscode: 'VS Code', ao_account: '{a} 계정의 다른 세션', ao_other: '다른 Claude Code 창',
     rc_on: '리모트 컨트롤', details_more: '자세히', details_less: '접기', d_path: '폴더', d_started: '시작', d_changes: '변경', ctx_short: '컨텍스트', rc_where: '휴대폰의 Claude 앱이나 claude.ai/code에서 {a} 계정으로 로그인하면 이 세션이 보입니다. 계정이 바뀌면 바뀐 계정에서 보입니다.',
-    start_rc: '리모트 컨트롤 켜기', start_rc_hint: '휴대폰의 Claude 앱이나 claude.ai/code에서 이 세션을 보고 이어서 쓸 수 있습니다. 세션이 실행 중인 계정으로 로그인해야 보이고, 계정이 바뀌면 그 계정에서 다시 켜집니다.',
+    start_rc: '리모트 컨트롤 켜기 (휴대폰·웹에서 이어 쓰기)', 
     set_rc: '새 세션에서 리모트 컨트롤 켜기를 기본으로',
     show_window: '창 보기', show_window_tip: '이 세션의 Claude Code 창을 앞으로 가져옵니다',
     cut_title: '끊긴 세션 {n}개', cut_title1: '끊긴 세션 1개',
@@ -50,18 +50,17 @@ const T = {
     cut_restart: 'PC 다시 시작', cut_stopped: '예기치 않게 멈춤', cut_working: '작업 중이었음',
     restore_btn: '다시 열기', restore_all: '모두 다시 열기', dismiss_btn: '다시 열지 않기', dismiss_all: '모두 다시 열지 않기',
     restore_started: '세션을 다시 여는 중입니다. 별도의 창에서 열립니다.', err_not_cut_off: '이 세션은 이미 다시 열렸거나 목록에서 지워졌습니다.',
-    set_rules: '폴더별 계정', set_rules_hint: '규칙이 있는 폴더(와 그 안의 폴더)의 세션은 고른 계정에서만 시작하고 전환합니다. 계정을 하나만 고르면 그 세션은 다른 계정으로 옮기지 않습니다. 회사 저장소를 회사 계정에만 두고 싶을 때처럼 쓰세요.',
+    set_rules: '폴더별 계정', set_rules_hint: '규칙이 있는 폴더(그 안의 폴더 포함)의 세션은 고른 계정만 씁니다. 예: 회사 저장소는 회사 계정만.',
     rules_none: '규칙이 없습니다. 모든 폴더의 세션이 모든 계정을 씁니다.', rule_add: '규칙 추가', rule_edit: '바꾸기', rule_remove: '지우기',
     rule_title: '폴더별 계정 규칙', rule_folder: '폴더', rule_accounts: '이 폴더에서 쓸 계정', rule_save: '저장', rule_missing: '없는 계정: {a}',
-    rule_saved: '규칙을 저장했습니다.', rule_removed: '규칙을 지웠습니다.', rule_note: '이미 실행 중인 세션에는 더 엄격해지는 변경만 적용되고, 나머지는 다음 세션부터 적용됩니다.',
+    rule_saved: '규칙을 저장했습니다.', rule_removed: '규칙을 지웠습니다.', 
     err_rule_empty: '계정을 하나 이상 고르세요.', err_rule_account: '이 폴더의 규칙이 허용하지 않는 계정입니다.', start_rule: '이 폴더는 규칙에 따라 {a} 계정만 씁니다.',
     err_no_window: '세션 창을 찾지 못했습니다. 이미 닫혔을 수 있습니다.', err_focus: '세션 창을 앞으로 가져오지 못했습니다. 작업 표시줄에서 여세요.',
-    set_notify: 'Windows 알림', set_notify_hint: '세션 창을 보고 있지 않을 때 Windows 알림으로 알려 줍니다. 알림을 누르면 그 세션 창이 앞으로 나옵니다.',
+    set_notify: 'Windows 알림', 
     notify_all: '모두: 계정 전환과 한도, Claude가 답을 기다릴 때, 30초 넘게 걸린 응답이 끝났을 때',
     notify_important: '중요한 것만: 응답이 끝났을 때는 빼고', notify_off: '끄기', notify_test: '알림 보내 보기',
     notify_sent: '알림을 보냈습니다. 보이지 않으면 Windows 설정 → 시스템 → 알림에서 baton과 방해 금지를 확인하세요.',
     set_awake: '세션이 작업하는 동안 PC가 절전 모드로 들어가지 않게 하기',
-    set_awake_hint: 'Claude가 작업하거나 세션이 한도가 풀리기를 기다리는 동안에만 그렇습니다. 화면은 꺼질 수 있고, 직접 절전하거나 노트북 덮개를 닫으면 잠듭니다.',
     trust_q: '이 폴더를 신뢰하나요?', trust_body: 'Claude Code가 이 폴더의 파일을 읽고 고치고 명령을 실행할 수 있게 됩니다. 믿을 수 있는 폴더일 때만 체크하세요.',
     trust_ok: '이 폴더를 신뢰합니다', trust_needed: '신뢰하는 폴더에서만 시작할 수 있습니다. 체크한 뒤 다시 누르세요.',
     folder_bad: '있는 폴더를 고르세요 (내 PC의 폴더, 예: C:\\Users\\…).', folder_long: '경로가 너무 깁니다. 더 짧은 경로의 폴더를 고르세요.',
@@ -83,7 +82,6 @@ const T = {
     cc_src_desktop: 'Claude 데스크톱 앱', cc_src_native: '기본 설치 프로그램', cc_src_npm: 'npm', cc_src_winget: 'WinGet', cc_src_scoop: 'Scoop', cc_src_path: 'PATH', cc_src_config: '직접 지정한 경로',
     cc_fallback: '선택한 Claude Code를 지금 쓸 수 없습니다: {why}. 다시 쓸 수 있게 되면 다시 그것을 쓰고, 그동안은 {src}의 Claude Code {v} 버전을 씁니다.',
     need_claude_old: '이 PC의 Claude Code 중 baton과 쓸 수 있는 것이 없어 세션을 시작할 수 없습니다.', claude_unusable: '쓸 수 있는 Claude Code 없음', cc_update_cli: 'CLI 업데이트',
-    cc_note: '이미 실행 중인 세션은 쓰던 Claude Code를 그대로 씁니다. 앞으로 시작하는 세션부터 적용됩니다.',
     err_not_updatable: '이 Claude Code는 여기서 업데이트할 수 없습니다. 다시 확인을 누른 뒤 다시 시도하세요.', err_claude_updating: 'Claude Code를 이미 업데이트하고 있습니다. 그 창이 끝날 때까지 기다리세요.',
     // what to do about a Claude Code CLI too old for baton (the banner, the first-run screen)
     claude_cli_old_btn: 'CLI 업데이트를 누르면 그 CLI가 스스로 업데이트합니다 (claude update).',
@@ -102,7 +100,6 @@ const T = {
     pick_conv_first: '이어 갈 대화를 고르세요.',
     // bring in a conversation
     import_btn: '기존 대화 가져오기', import_title: 'Claude Code 대화 가져오기',
-    import_sub: 'Claude 데스크톱 앱이나 터미널에서 하던 대화를 baton에서 이어 갑니다. 대화를 고른 뒤 시작할 계정을 정합니다.',
     import_search: '제목, 첫 질문, 폴더로 찾기', import_none: '가져올 대화가 없습니다. Claude Code에서 대화하면 여기에 나옵니다.',
     import_no_match: '찾는 대화가 없습니다.', import_go: '이 대화 이어 가기',
     src_desktop: 'Claude 데스크톱 앱', src_cli: '터미널', src_vscode: 'VS Code', src_other: 'Claude Code',
@@ -162,29 +159,33 @@ const T = {
     import_more: '최근 대화 200개만 보입니다. 더 오래된 대화는 명령줄에서 baton sessions --max 1000으로 찾아 baton resume <id>로 이어 가세요.',
     copy_ok: '사본으로 이어 가기 (원래 대화는 그대로 둡니다)',
     // accounts
-    accounts_title: '계정', accounts_sub: '계정마다 처음 한 번만 로그인(2차 인증 포함)하면 로그인이 유지됩니다. 전환할 때 다시 로그인하지 않습니다.',
+    accounts_title: '계정',
     add_account: '계정 추가', check_logins: '로그인 상태 확인', checking: '확인 중…',
     no_accounts_title: '아직 계정이 없습니다',
     no_accounts_body: '사용할 Claude 계정을 하나씩 추가하세요. 계정마다 브라우저에서 한 번 로그인합니다.',
-    st_ok: '사용 가능', st_limited: '{t}까지 한도', st_needs_login: '다시 로그인 필요', st_signed_out: '로그인 안 됨',
-    st_blocked: '차단됨', st_off: '꺼짐', st_dup: '같은 계정 중복', st_signing: '로그인 진행 중…',
-    kept: '로그인됨', checked_at: '{t} 확인', not_checked: '아직 확인 안 함',
+    st_limited: '{t}까지 한도', st_needs_login: '다시 로그인 필요', st_signed_out: '로그인 안 됨',
+    st_blocked: '차단됨', st_dup: '같은 계정 중복', st_signing: '로그인 진행 중…',
+    st_checked: '로그인 상태 {t} 확인', st_not_checked: '로그인 상태를 아직 확인하지 않았습니다',
     use_5h: '5시간 한도', use_7d: '주간 한도', use_resets: '{t} 초기화', use_asof: '{t} 기준',
-    use_resets_by: '늦어도 {t} 초기화', use_asof_app: '데스크톱 앱 기록 · {t} 기준', use_no_limits: '보고된 한도가 없습니다.',
-    use_latest_tip: '데스크톱 앱 기록에는 초기화 시각이 없어서, 기록 시각에 한도 구간 길이(5시간, 7일)를 더한 시각, 곧 늦어도 초기화되는 시각을 보여 줍니다.',
-    org_unnamed: '조직 {id}…', org_current: '앱이 지금 쓰는 조직', org_current_tip: '데스크톱 앱이 지금 이 조직에 있습니다(앱의 마지막 사용량 기록 기준).',
-    org_no_usage: '아직 사용량 기록이 없습니다.', org_others: '이 Claude 계정의 다른 조직 {n}개 (baton 계정 아님)',
-    org_others_hint: '이 조직들의 한도는 baton이 쓰지 않습니다. 쓰려면 계정을 추가하고 로그인할 때 그 조직을 고르세요. 데스크톱 앱은 로그인 한 번으로 조직을 바꾸지만, baton 계정(Claude Code 로그인)은 로그인할 때 고른 조직에 묶입니다.',
+    use_5h_short: '5시간', use_7d_short: '주간',
+    use_asof_app: '데스크톱 앱 기록 · {t} 기준', use_no_limits: '5시간·주간 한도 없음',
+    use_reset_unknown: '초기화 시각 모름',
+    use_unread: '사용량 못 받음 · {t}', use_unread_short: '사용량 못 받음',
+    org_unnamed: '조직 {id}…', org_current_tip: '데스크톱 앱이 지금 이 조직에 있습니다(앱의 마지막 사용량 기록 기준).',
+    org_no_usage: '사용량 기록 없음', org_others: '같은 Claude 계정의 다른 조직입니다. baton은 이 조직들을 쓰지 않습니다.',
+    org_more: '다른 조직 {n}개 보기',
+    org_all: '조직 {n}개 보기',
+    org_hide: '접기',
     use_unknown: '아직 사용량을 받지 못했습니다. 로그인 상태 확인을 누르면 Claude Code에 물어봅니다.',
     use_checking: '사용량 확인 중…',
     login_again: '다시 로그인', enabled_label: '자동 전환에 사용', use_short: '사용', up: '위로', down: '아래로', remove: '삭제',
     unblock: '해결됨 — 다시 사용',
-    order_hint: '위에 있는 계정부터 사용합니다. Claude 데스크톱 앱에서 쓰는 계정을 맨 아래에 두면 데스크톱 채팅의 한도를 아낄 수 있습니다.',
+    help_q: '설명 보기',
     blocked_hint: '계정 정지·결제 문제·로그인 취소로 차단되었습니다. 해결했다면 ‘해결됨 — 다시 사용’을 누르세요(다시 로그인할 필요 없음). 로그인이 취소된 경우에만 다시 로그인하세요.',
     dup_hint: '이미 등록된 계정과 같은 Claude 계정으로 로그인되어 꺼졌습니다. 다른 계정으로 다시 로그인하세요.',
     // add dialog
     add_title: '계정 추가', add_name: '계정 이름 (baton에서만 쓰는 이름)', add_name_hint: '영문 소문자·숫자·- 만 (예: personal, work)',
-    add_email: '이 계정의 이메일 (권장)', add_email_hint: '로그인 화면에 미리 채워져, 엉뚱한 계정으로 로그인하는 일을 줄여 줍니다.',
+    add_email: '이 계정의 이메일 (권장)', 
     add_private: '브라우저가 이미 다른 Claude 계정으로 로그인되어 있어요 (InPrivate 창에서 로그인)',
     add_go: '로그인 창 열기',
     signin_title: '‘{a}’ 로그인 진행 중', signin_close_hint: '로그인 창(검은 창)을 닫으면 로그인이 취소됩니다. 계정은 ‘로그인 안 됨’으로 목록에 남고, ‘다시 로그인’으로 이어서 할 수 있습니다.',
@@ -200,7 +201,7 @@ const T = {
     res_busy: '‘{a}’ 계정으로 실행 중인 세션이 있어 다시 로그인할 수 없습니다. 세션을 끝낸 뒤 시도하세요.',
     res_error: '‘{a}’ 로그인 중 문제가 생겼습니다: {m}', retry_private: 'InPrivate 창으로 다시 로그인', retry: '다시 시도', dismiss: '닫기',
     in_use: '사용 중', in_use_hint: '이 계정으로 세션이 실행 중입니다.',
-    add_how: '로그인 창(검은 창)이 열리고 브라우저에서 Claude 로그인 화면이 뜹니다. 로그인과 2차 인증을 마치면 이 목록에 나타납니다. 브라우저가 자동으로 열리지 않으면 검은 창에 나온 주소를 브라우저에 붙여 넣으세요.',
+    add_how: '브라우저에 Claude 로그인 화면이 열립니다. 로그인을 마치면 이 목록에 나타납니다.',
     add_tip_second: '브라우저가 이미 다른 Claude 계정으로 로그인되어 있으면 그 계정으로 연결됩니다. 로그인하기 전에 브라우저에서 claude.ai를 로그아웃하거나, 검은 창에 나온 주소를 InPrivate(시크릿) 창에 붙여 넣어 로그인하세요.',
     add_started: '로그인 창을 열었습니다. 브라우저에서 로그인과 2차 인증을 마치세요.',
     login_started: '로그인 창을 열었습니다.',
@@ -211,12 +212,10 @@ const T = {
     // notice / onboarding
     notice_title: '시작하기 전에 꼭 읽어 주세요',
     notice_points: [
-      '본인 계정 여러 개에 미리 로그인해 두는 것 자체는 이 안내의 대상이 아닙니다. 아래는 한도에 걸린 뒤 다른 계정으로 이어서 쓰는 것에 관한 안내입니다.',
-      '사용 중인 계정이 한도에 걸리면 baton은 Claude Code를 멈추고 같은 대화를 다른 계정에서 이어 갑니다.',
+      '쓰던 계정이 한도에 걸리면 baton은 같은 대화를 다른 계정에서 이어 갑니다. 이때 그 계정이 대화 전체를 다시 읽으므로 그만큼 한도를 씁니다.',
       '본인 소유의 계정만 추가하세요. 다른 사람과 계정을 공유하는 것은 Anthropic 약관 위반입니다.',
       'Anthropic 이용 정책은 허가 없이 제품의 제한을 의도적으로 우회하거나 여러 계정으로 안전장치를 피하는 것을 금지합니다. 한도에 걸린 뒤 다른 계정으로 이어 쓰는 것이 이에 해당한다고 판단될 수 있고, Anthropic은 계정을 예고 없이 정지할 수 있습니다. 이를 허용한다는 Anthropic의 공식 입장은 없습니다. 본인 판단과 책임으로 사용하세요.',
-      '전환할 때마다 다음 계정이 대화 전체를 다시 읽으므로 그 계정의 한도를 그만큼 사용합니다.',
-      'baton은 baton 계정의 로그인 정보를 읽거나 저장하지 않습니다. 로그인과 갱신은 Claude Code가 직접 합니다. 데스크톱 앱 로그인 전환을 켜면, baton은 앱의 로그인 파일을 있는 그대로 복사해 보관하며 복호화하거나 어디로도 보내지 않습니다.',
+      'baton은 계정의 로그인 정보를 읽거나 저장하지 않습니다. 로그인과 갱신은 Claude Code가 직접 합니다.',
     ],
     notice_ack: '읽었으며, baton이 계정을 전환하는 데 동의합니다.',
     choose_mode: '전환 방식',
@@ -224,11 +223,6 @@ const T = {
     mode_confirm_desc: '전환할 때마다 세션 창에서 물어봅니다. 세션 창에서 Enter로 확인합니다. (권장)',
     mode_off_desc: '자동으로 바꾸지 않습니다. 필요할 때 이 화면의 버튼으로 전환합니다.',
     ob_welcome_title: 'baton에 오신 것을 환영합니다',
-    ob_welcome_points: [
-      '계정마다 처음 한 번만 로그인하면(2차 인증 포함) 로그인이 계속 유지됩니다.',
-      '폴더를 골라 세션을 시작하면 Claude Code가 별도의 창에서 열립니다.',
-      '한도에 걸리면 같은 대화가 다음 계정에서 자동으로 이어집니다.',
-    ],
     ob_claude_title: '사용할 Claude Code',
     ob_claude_desktop: 'Claude 데스크톱 앱에 들어 있는 Claude Code를 사용합니다 (버전 {v}). 따로 설치할 것이 없습니다.',
     ob_claude_cli: '설치된 Claude Code를 사용합니다 (버전 {v}).',
@@ -237,22 +231,35 @@ const T = {
     next: '다음', back: '이전', finish: '시작하기', save: '저장', apply: '적용',
     ack_needed: '동의에 체크해야 자동 전환이나 확인 후 전환을 켤 수 있습니다.',
     // settings
-    settings_title: '설정', set_mode: '계정 전환 방식', set_mode_hint: '확인 질문은 해당 세션 창에 나타납니다.',
+    settings_title: '설정', set_mode: '계정 전환 방식', 
     set_exhausted: '모든 계정이 한도에 걸리면', ex_wait: '가장 먼저 풀리는 계정을 기다렸다가 이어 가기', ex_stop: '멈추고 이어 하는 방법 알려 주기',
     set_advanced: '고급 설정', set_cooldown: '전환 사이 최소 간격(초)', set_max: '시간당 최대 전환 횟수', set_retry: '해제 시각을 모를 때 다시 시도할 때까지(분)',
     set_prompt: '다음 계정에 보낼 이어 가기 안내 문장', set_share: '평소 Claude Code 설정(skills·CLAUDE.md 등)을 모든 계정에 공유',
     set_claude_which: '사용할 Claude Code',
-    claude_which_note: '어느 쪽이든 세션은 별도의 Claude Code 창(터미널 화면)에서 열립니다. 데스크톱 앱 화면 안에서 열 수는 없습니다.', set_claude_bundle: 'Claude 데스크톱 앱에 들어 있는 Claude Code도 사용',
+    set_claude_bundle: 'Claude 데스크톱 앱에 들어 있는 Claude Code도 사용',
     saved: '저장했습니다.', set_lang: '화면 언어', lang_auto: 'Windows 설정 따르기',
     // help
-    help_title: 'baton은 이렇게 동작합니다',
+    help_title: 'baton이 하는 일',
+    app_def: 'baton은 내 Claude 계정 여러 개로 Claude Code를 이어 씁니다. 쓰던 계정이 한도에 걸리면 같은 대화를 다음 계정에서 이어 갑니다.',
+    app_steps: [
+      '계정 탭에서 계정을 추가합니다. 계정마다 한 번만 로그인하면 됩니다.',
+      '세션 탭에서 새 세션을 시작합니다. 나머지는 baton이 합니다.',
+    ],
+    acc_help: [
+      '계정마다 처음 한 번만 로그인하면 됩니다.',
+      '위에 있는 계정부터 씁니다. ▲▼로 순서를 바꿀 수 있습니다.',
+      '계정 하나는 로그인할 때 고른 조직 하나의 한도를 씁니다. 다른 조직도 쓰려면 계정을 하나 더 추가하고 그 조직을 고르세요.',
+    ],
+    dl_help_switch: '고른 계정으로 데스크톱 앱의 로그인을 바꿉니다. 앱이 실행 중이면 baton이 앱을 닫고 바꿉니다.',
+    dl_unnamed_tip: '어느 계정의 것인지 알 수 없어 되돌릴 수 없습니다. 지워도 로그인에는 영향이 없습니다.',
+    use_unread_tip: 'Claude Code가 Anthropic에서 사용량을 받지 못했습니다. 요금제가 끝난 조직(취소된 Team 등)이면 Claude Code를 쓸 수 없습니다.',
+    use_no_limits_tip: '이 요금제에는 두 한도가 모두 없습니다. 무료 요금제가 그렇고, 무료 요금제로는 Claude Code를 쓸 수 없습니다.',
+    org_noname_tip: '조직 이름은 그 조직에 Claude Code로 로그인해야 알 수 있습니다.',
+    dk_pick: '이 대화를 보여 줄 데스크톱 앱 계정을 고르세요.',
     help_points: [
-      '계정마다 별도의 Claude Code 프로필이 있고, 로그인은 Claude Code가 직접 관리합니다.',
-      '세션은 Claude Code 창으로 열립니다. 평소처럼 그 창에서 작업하세요.',
-      '사용 중인 계정이 한도에 걸리면 baton이 Claude Code를 안전하게 멈추고, 같은 대화를 다음 계정에서 다시 엽니다(약 5~10초).',
-      '전환되어도 대화 내용과 작업 폴더는 그대로입니다. 실행 중이던 백그라운드 명령은 끝나고, 다시 실행되지 않습니다.',
-      'Claude 데스크톱 앱의 로그인은 계정 탭에서 직접 바꾸지 않는 한 바뀌지 않습니다(비공식 기능이며, 설정에서 켜기 전에는 꺼져 있습니다). baton 계정들은 데스크톱 앱과 따로 로그인되어 있습니다.',
-      '세션 창에서 그림(스크린샷 등)을 붙여 넣으려면 왼쪽 Alt+V를 누르세요. Ctrl+V 등 터미널의 붙여 넣기는 글자만 붙여 넣습니다. 이미지 파일은 창으로 끌어다 놓거나 전체 경로를 붙여 넣으면 첨부되고, 폴더 안의 파일은 @와 이름 일부를 입력해 가리킬 수 있습니다.',
+      '세션은 Claude Code 창으로 열립니다. 평소처럼 그 창에서 작업하면 되고, 이 창을 닫아도 세션은 계속됩니다.',
+      '계정이 바뀌어도 대화와 작업 폴더는 그대로입니다. 그때 실행 중이던 백그라운드 명령만 끝납니다.',
+      '세션 창에 그림을 붙여 넣으려면 왼쪽 Alt+V를 누르세요.',
     ],
     notice_short: '사용 전 주의 사항', diag_title: '진단', diag_run: '진단 실행', diag_running: '진단 중…',
     open_data: '데이터 폴더 열기', cli_title: '명령줄(CLI)', cli_body: '같은 폴더의 baton.exe로 모든 기능을 PowerShell에서도 쓸 수 있습니다. 그 폴더에서 예: .\\baton.exe list, .\\baton.exe run',
@@ -273,7 +280,6 @@ const T = {
     uninstall_go: '제거', uninstall_confirm: '이 창이 닫히고, 제거 창에서 한 번 더 확인합니다. 실행 중인 세션이 있으면 먼저 끝내세요.', uninstall_ok: '제거 창 열기',
     // office
     office_set: '사무실 보기 (재미 기능)',
-    office_set_hint: '이 PC의 Claude Code 대화를 사무실에서 일하는 사람들로 보여 줍니다. 사무실 탭이 생기고, 따로 띄워 다른 모니터에 둘 수도 있습니다. 대화 기록을 읽기만 하고 아무것도 바꾸지 않습니다.',
     office_window_title: 'baton 사무실', office_floor_guide: '층별 안내', office_follow: '최근 세션 자동으로 따라가기', office_no_floors: '아직 층이 없습니다.',
     office_floor_sessions: '세션 {n}개', office_floor_session1: '세션 1개', office_active_now: '지금 활동 중', office_quiet_more: '오래 쉰 층 {n}개 더 보기', office_quiet_more1: '오래 쉰 층 1개 더 보기', office_quiet_less: '오래 쉰 층 접기',
     office_popout: '따로 띄우기', office_popout_tip: '사무실만 별도 창으로 띄웁니다. 다른 모니터에 두고 보기 좋습니다.',
@@ -331,7 +337,6 @@ const T = {
     // showing a session in the Claude desktop app
     dk_btn: '데스크톱 앱에 표시할 계정 선택', dk_btn_wait: '첫 메시지를 보낸 뒤에 데스크톱 앱에 표시할 수 있습니다.',
     dk_title: 'Claude 데스크톱 앱에 표시', dk_loading: '데스크톱 앱을 살펴보는 중…', dk_apply: '적용',
-    dk_intro: '이 세션을 Code 탭 목록에 보여 줄 Claude 데스크톱 앱 계정을 고르세요. 체크하지 않은 계정에서는 보이지 않습니다. 아무것도 업로드되지 않으며, 데스크톱 앱이 이 컴퓨터에 있는 같은 대화를 엽니다.',
     dk_active: '지금 데스크톱 앱에 로그인된 계정', dk_used: '데스크톱 앱에서 이 계정이나 조직으로 바꾸면 보입니다',
     dk_current: '지금 데스크톱 앱이 보여 주는 목록',
     dk_unused: '아직 데스크톱 앱에서 쓴 적이 없는 계정입니다. 데스크톱 앱에서 이 계정으로 로그인하면 보입니다',
@@ -356,9 +361,7 @@ const T = {
     dk_problem_link_failed: 'baton이 데스크톱 앱에서 이 대화를 열 수 있게 만들지 못했습니다.',
     dk_problem_no_file: '첫 메시지를 보낸 뒤에 데스크톱 앱에 표시할 수 있습니다.',
     dk_running: '데스크톱 앱이 지금 열려 있습니다. 로그인된 계정에서는 앱을 완전히 종료(트레이 아이콘에서도)했다가 다시 열어야 바뀐 내용이 보입니다.',
-    dk_tip_copy: 'baton이 실행 중일 때 데스크톱 앱에서 열면, 서로 덮어쓰지 않도록 baton은 사본으로 이어 갑니다. 데스크톱 앱에는 원래 대화가 남고 사본이 옆에 보입니다.',
-    dk_tip_hide: '숨기려면 데스크톱 앱에서 삭제하지 말고 여기서 체크를 해제하세요. 그쪽에서 삭제하면 대화 파일이 나중에 정리될 수 있습니다.',
-    dk_tip_limits: '데스크톱 앱에서 이어 가면 데스크톱 앱에 로그인된 계정의 사용 한도를 씁니다.',
+    dk_tip_hide: '숨기려면 데스크톱 앱에서 삭제하지 말고 여기서 체크를 해제하세요.',
     dk_done: '완료했습니다.', dk_next_open: '다음에 Claude 데스크톱 앱을 열면 보입니다.',
     dk_restart: '바뀐 내용을 보려면 Claude 데스크톱 앱을 완전히 종료(트레이 아이콘에서도)했다가 다시 여세요.',
     dk_switch: '데스크톱 앱에서 그 계정으로 바꾸면 보입니다.', dk_gone_quit: '데스크톱 앱을 종료하면 목록에서 사라집니다. 그때까지 이 창을 열어 두세요.',
@@ -368,7 +371,7 @@ const T = {
     dk_off: '여기서 체크를 해제해서 ‘데스크톱 앱의 모든 계정에 모든 대화 보이기’ 설정도 이 계정에는 넣지 않습니다.',
     // every conversation on this PC
     all_title: '이 PC의 모든 대화',
-    all_sub: '데스크톱 앱, 터미널, VS Code, baton에서 나눈 Claude Code 대화를 모두 보여 줍니다. baton에서 열지 않아도 데스크톱 앱에 표시할 계정을 고르거나 대화를 삭제할 수 있습니다. 같은 세션의 이전 부분과 사본은 최신 대화 아래에 접어 둡니다.',
+    all_sub: '어디서 나눈 Claude Code 대화든 모두 보여 줍니다. 여기서 이어 가거나, 데스크톱 앱에 표시하거나, 지울 수 있습니다.',
     all_count: '대화 {n}개', all_count_folded: '대화 {n}개 (이전 부분·사본 {m}개는 접어 둠)',
     all_parts_show: '이전 부분·사본 {n}개 보기', all_parts_hide: '접기',
     all_part_earlier: '이전 부분', all_part_file: '같은 대화의 다른 파일', all_part_copy: '사본', all_part_original: '원본', all_part_branch: '다른 갈래',
@@ -376,7 +379,6 @@ const T = {
     all_reload: '새로 고침', all_more: '{n}개 더 보기', all_capped: '가장 최근 대화 {n}개만 보여 줍니다.',
     all_none: '이 PC에 아직 Claude Code 대화가 없습니다.', all_on: '모든 계정에 표시 중',
     dk_all_set: '데스크톱 앱의 모든 계정에 모든 대화 보이기',
-    dk_all_set_hint: '데스크톱 앱이 어느 계정으로 로그인되어 있든 같은 대화가 보이도록, 이 PC의 Claude Code 대화(데스크톱 앱·터미널·VS Code·baton에서 나눈 대화)를 모든 계정의 Code 탭 목록에 넣습니다. baton 계정과, 데스크톱 앱이 로그인했던 계정이 모두 들어갑니다. 새 대화는 baton 창이 열려 있는 동안 넣습니다. 데스크톱 앱에서 삭제했거나 baton에서 체크를 해제한 계정에는 다시 넣지 않고, 폴더가 없어진 대화는 넣지 않습니다. 끄면 이 설정으로 넣은 항목을 뺍니다.',
     dk_all_on: '켰습니다. 잠시 뒤 모든 계정의 데스크톱 앱 목록에 들어갑니다. 데스크톱 앱이 열려 있으면, 로그인된 계정에서는 앱을 완전히 종료(트레이 아이콘에서도)했다가 다시 열어야 보입니다.',
     dk_all_off: '껐습니다. 이 설정으로 넣은 항목 {n}개를 뺐습니다.', dk_all_off_none: '껐습니다.',
     dk_all_off_quit: '로그인된 계정에서는 이 창을 연 채로 데스크톱 앱을 종료하면 사라집니다.',
@@ -389,18 +391,14 @@ const T = {
     dk_kept: 'baton이 이 계정의 로그인을 보관하고 있습니다. 계정 탭에서 데스크톱 앱을 이 계정으로 바꿀 수 있습니다.',
     // switching the Claude desktop app's sign-in between your own accounts (unofficial; off unless turned on)
     dl_set: 'Claude 데스크톱 앱의 로그인 계정 바꾸기 (비공식)',
-    dl_set_hint: '계정마다 데스크톱 앱의 로그인을 이 PC에 보관해 두었다가, 앱이 종료된 동안 고른 계정의 것을 되돌려 놓습니다. 이메일 코드 없이 계정을 바꿀 수 있습니다. 기본은 꺼짐입니다.',
-    dl_set_where: '계정 탭에서 바꿉니다.',
     dl_leftover: '예전에 보관한 데스크톱 앱 로그인 {n}개가 아직 남아 있습니다.', dl_leftover_go: '지우기',
     dl_notice_title: '데스크톱 앱 로그인을 바꾸기 전에 꼭 읽어 주세요',
     dl_notice_points: [
-      '이 기능을 켜면 baton이 Claude 데스크톱 앱의 로그인을 내 Claude 계정들 사이에서 다시 로그인하지 않고 바꿉니다. 직접 켜기 전에는 꺼져 있습니다.',
-      '방법: 데스크톱 앱이 완전히 종료된 동안 baton이 앱의 로그인(쿠키, 사이트 저장소, 설정 파일의 항목 6개 — 그중 2개는 암호화된 토큰)을 {path} 폴더로 옮겨 보관하고, 고른 계정의 것을 되돌려 놓습니다. baton은 이 파일들을 있는 그대로 복사하고 옮기기만 하며, 복호화하거나 어디로도 보내지 않습니다. 쿠키와 토큰은 앱이 저장한 그대로 암호화되어 이 PC의 내 Windows 계정에서만 쓸 수 있습니다. 사이트 저장소는 앱에서도 암호화되어 있지 않습니다. 사이트 저장소에 있는 앱 설정 일부도 계정을 따라갑니다.',
-      '이것은 Anthropic의 기능이 아닙니다. 이를 허용한다는 Anthropic의 공식 입장은 없고, 앱이 의도한 사용 방식도 아닙니다. 특히 사용 한도에 걸린 뒤 계정을 바꾸는 것은 제품이나 한도를 우회하는 것으로 볼 수 있으며, Anthropic은 계정을 정지할 수 있습니다. baton은 한 PC에서 여러 계정을 쓴다는 사실을 숨기지 않습니다. 계정에 대한 위험은 본인이 집니다.',
-      '비공식 방식이라 데스크톱 앱이 업데이트되면 언제든 작동하지 않을 수 있고, 그러면 앱이 다시 로그인(이메일 코드)을 요청할 수 있습니다. 앱이 baton이 아는 모습과 다르면 baton은 아무것도 바꾸지 않습니다.',
-      '내가 요청할 때만, 그리고 데스크톱 앱이 완전히 종료된 동안에만 바꿉니다. 앱이 실행 중이면, 그 안에서 돌고 있는 작업이 없을 때만 baton이 앱을 종료했다가 바꾼 뒤 다시 엽니다. 스스로 바꾸거나 사용 한도 때문에 바꾸는 일은 없습니다.',
-      '본인 소유의 계정만 쓰세요. 이 기능을 켠 동안에는, 더 쓰지 않을 계정이 아니라면 Claude 데스크톱 앱에서 로그아웃하지 마세요. 로그아웃하면 Claude 서버에서도 로그인이 끝나 baton이 보관한 로그인도 작동하지 않습니다(다시 로그인하려면 이메일 코드가 필요합니다). 계정을 추가하려면 baton 계정 탭의 ‘데스크톱 앱에 계정 추가’를 쓰세요.',
-      '이 기능을 끄거나 baton을 제거하면 baton이 보관한 로그인은 모두 지워집니다. 데스크톱 앱은 그때 로그인된 계정에 그대로 남습니다. 보관 삭제는 Claude 서버의 로그인을 끝내지 않습니다. 로그인까지 끝내려면 앱을 그 계정으로 바꾼 뒤 앱에서 로그아웃하고, baton에서 보관을 삭제하세요.',
+      '켜면 baton이 Claude 데스크톱 앱의 로그인을 내 계정들 사이에서, 다시 로그인하지 않고 바꿉니다. 내가 고를 때만 바꾸며, Anthropic의 기능이 아닌 비공식 방식입니다.',
+      '데스크톱 앱이 종료된 동안 앱의 로그인(쿠키, 사이트 저장소, 설정 파일의 항목 — 암호화된 토큰 포함)을 {path} 폴더로 그대로 옮겨 보관하고, 고른 계정의 것을 되돌려 놓습니다. 복호화하거나 어디로도 보내지 않습니다. 앱이 실행 중이면, 그 안에서 돌고 있는 작업이 없을 때만 앱을 종료했다가 바꾼 뒤 다시 엽니다.',
+      '본인 소유의 계정만 쓰세요. 한도에 걸린 뒤 계정을 바꾸는 것은 한도 우회로 볼 수 있어 Anthropic이 계정을 정지할 수 있고, 이를 허용한다는 공식 입장은 없습니다. 데스크톱 앱이 업데이트되면 작동하지 않을 수 있고, 그러면 다시 로그인(이메일 코드)해야 할 수 있습니다. 위험은 본인이 집니다.',
+      '켜 둔 동안 데스크톱 앱에서 로그아웃하지 마세요. Claude 서버에서도 로그인이 끝나 보관한 로그인까지 쓸 수 없게 됩니다. 계정은 계정 탭의 ‘데스크톱 앱에 계정 추가’로 추가하세요.',
+      '끄거나 baton을 제거하면 보관한 로그인은 모두 지워집니다. 데스크톱 앱은 그때 로그인된 계정에 그대로 남습니다.',
     ],
     dl_notice_ack: '읽었으며, 계정에 대한 위험을 본인이 지는 것에 동의하고, 내가 요청할 때 baton이 데스크톱 앱의 로그인을 바꾸기를 원합니다.',
     dl_on: '켜기', dl_on_done: '데스크톱 앱 로그인 전환을 켰습니다. 계정 탭에서 바꿀 수 있습니다.',
@@ -412,17 +410,15 @@ const T = {
     dl_off_go: '끄고 보관한 로그인 지우기', dl_off_go_none: '끄기', dl_off_done: '데스크톱 앱 로그인 전환을 껐습니다.',
     dl_not_revoked: '지워도 Claude 서버의 로그인은 끝나지 않습니다.',
     dl_title: 'Claude 데스크톱 앱 로그인',
-    dl_sub: 'Claude 데스크톱 앱이 로그인할 계정을 고르세요. 앱이 실행 중이면 baton이 앱에서 돌고 있는 작업이 없는지 확인한 뒤 종료했다가, 바꾸고 다시 엽니다.',
-    dl_pill_running: '실행 중', dl_pill_quit: '종료됨',
     dl_running: '데스크톱 앱이 실행 중입니다. 바꿀 때 baton이 앱에서 돌고 있는 작업이 없는지 확인한 뒤 앱을 종료했다가 다시 엽니다.',
     dl_running_quit_it: '데스크톱 앱이 실행 중입니다. 먼저 완전히 종료(트레이 아이콘에서도)하세요.',
     dl_loading: '데스크톱 앱 로그인을 살펴보는 중…', dl_switching: '데스크톱 앱 로그인을 바꾸는 중…',
-    dl_now: '지금 로그인됨', dl_baton: 'baton: {a}', dl_not_baton: 'baton 계정 아님',
-    dl_kept: '{t} 보관', dl_not_kept_pill: '아직 보관 안 함', dl_not_kept: '아직 보관하지 않았습니다. 다른 계정으로 바꿀 때 보관합니다.',
+    dl_now: '지금 로그인됨', dl_baton: 'baton 계정: {a}', dl_not_baton: 'baton 계정 아님',
+    dl_kept: '로그인 {t} 보관', dl_not_kept_pill: '아직 보관 안 함', dl_not_kept: '아직 보관하지 않았습니다. 다른 계정으로 바꿀 때 보관합니다.',
     dl_damaged_pill: '온전하지 않음',
     dl_signed_out: '데스크톱 앱이 이 PC에서 로그아웃된 상태입니다. 앱을 열어 추가할 계정으로 로그인하세요.',
     dl_none: '아직 보관한 데스크톱 앱 로그인이 없습니다.',
-    dl_use: '데스크톱 앱을 이 계정으로 바꾸기', dl_use_now: '데스크톱 앱이 지금 이 계정입니다.', dl_use_not_kept: '아직 이 계정의 로그인을 보관하지 않았습니다.',
+    dl_use: '이 계정으로 바꾸기', dl_use_not_kept: '아직 이 계정의 로그인을 보관하지 않았습니다.',
     dl_new: '데스크톱 앱에 계정 추가', dl_new_title: '데스크톱 앱에 계정 추가',
     dl_new_body: '{a}의 로그인을 보관한 뒤 이 PC에 있는 데스크톱 앱의 로그인만 비웁니다. Claude에는 아무것도 보내지 않으므로 보관한 {a}의 로그인은 그대로 유지됩니다. 그다음 데스크톱 앱에서 다른 계정으로 로그인(이메일 코드)하면, 여기서 두 계정 사이를 바꿀 수 있습니다.',
     dl_new_blank: '데스크톱 앱에는 보관할 로그인이 없습니다. 이 PC에 남은 것만 따로 보관하고 비웁니다. 그다음 데스크톱 앱에서 추가할 계정으로 로그인(이메일 코드)하면, 여기서 계정 사이를 바꿀 수 있습니다.',
@@ -449,12 +445,12 @@ const T = {
     dl_recovered_first: '끊긴 전환을 먼저 되돌렸습니다.',
     dl_stashed: '로그아웃 상태의 데스크톱 앱에 남아 있던 것을 따로 보관했습니다(토큰 기록 없음). 계정 탭에서 지울 수 있습니다.',
     dl_rename: '이름 바꾸기', dl_rename_title: '‘{a}’ 이름 바꾸기', dl_rename_label: '이름 (baton에서만 쓰는 이름)',
-    dl_rename_hint: '40자까지 쓸 수 있습니다. 비워 두면 baton이 붙이는 이름으로 돌아갑니다.', dl_rename_go: '이름 저장', dl_renamed: '이름을 저장했습니다.',
+    dl_rename_go: '이름 저장', dl_renamed: '이름을 저장했습니다.',
     dl_forget: '보관 삭제', dl_forget_title: '‘{a}’의 보관한 로그인을 지울까요?',
     dl_forget_body: 'baton이 보관한 {a}의 로그인을 지웁니다. 데스크톱 앱은 바뀌지 않습니다. 다시 {a} 계정으로 바꾸려면 앱에서 로그인(이메일 코드)하세요.',
     dl_forget_servers: '보관 삭제는 Claude 서버의 로그인을 끝내지 않습니다. 로그인까지 끝내려면 앱을 그 계정으로 바꾼 뒤 앱에서 로그아웃하고, 여기서 보관을 삭제하세요.',
     dl_forget_go: '보관한 로그인 삭제', dl_forgot: '{a}의 보관한 로그인을 지웠습니다.',
-    dl_unnamed: '로그아웃 상태의 앱이 남긴 것 (토큰 기록 없음)', dl_unnamed_kept: '{t} 따로 보관',
+    dl_unnamed: '로그아웃 상태에서 남은 앱 데이터', dl_unnamed_kept: '{t} 따로 보관',
     dl_unnamed_title: '로그아웃 상태의 앱이 남긴 것을 지울까요?', dl_unnamed_body: '데스크톱 앱에 로그인 토큰이 기록되지 않은 동안 앱이 남긴 것을 지웁니다.',
     dl_unnamed_go: '지우기', dl_unnamed_gone: '지웠습니다.',
     dl_forget_all: '보관한 로그인 모두 지우기', dl_forget_all_title: '보관한 로그인을 모두 지울까요?',
@@ -467,7 +463,8 @@ const T = {
     dl_leftover_unnamed_too: '로그아웃 상태의 데스크톱 앱이 남긴 것(토큰 기록 없음) {n}개도 남아 있습니다.',
     dl_forget_all_go: '모두 지우기', dl_forgot_all: '보관한 로그인 {n}개를 지웠습니다.',
     dl_open_after: '바꾼 뒤 데스크톱 앱 열기',
-    dl_no_logout: '이 기능을 켠 동안에는, 더 쓰지 않을 계정이 아니라면 Claude 데스크톱 앱에서 로그아웃하지 마세요. 로그아웃하면 Claude 서버에서도 로그인이 끝나 baton이 보관한 로그인도 작동하지 않습니다(다시 로그인하려면 이메일 코드가 필요합니다). 계정을 추가하려면 여기서 ‘데스크톱 앱에 계정 추가’를 쓰세요.',
+    dl_no_logout_h: '데스크톱 앱에서 로그아웃하지 마세요.',
+    dl_no_logout: '보관한 로그인까지 쓸 수 없게 됩니다. 계정은 아래 ‘데스크톱 앱에 계정 추가’로 추가하세요.',
     dl_cutoff: '데스크톱 앱 로그인 전환이 중간에 끊겼습니다. 데스크톱 앱을 완전히 종료한 뒤 원래대로 되돌리세요.', dl_putback: '되돌리기',
     dl_recovered: '끊긴 전환을 되돌렸습니다. 데스크톱 앱은 다시 {a} 계정입니다.', dl_recovered_blank: '끊긴 전환을 되돌렸습니다. 데스크톱 앱은 다시 로그아웃 상태입니다.',
     dl_recovered_none: '끊긴 전환이 없어 되돌릴 것이 없었습니다.',
@@ -481,7 +478,6 @@ const T = {
     // copies a switch that stopped early left in the app's folder
     dl_copies: '중간에 멈춘 전환이 데스크톱 앱 폴더에 사본 {n}개(앱 설정과 로그인 파일의 사본)를 남겼습니다.',
     dl_copies_go: '사본 지우기', dl_copies_gone: '사본을 지웠습니다.',
-    dl_acct_pill: '데스크톱 앱: 지금 로그인됨',
     dl_remove_note: 'baton이 보관한 이 Claude 계정의 데스크톱 앱 로그인은 그대로 남습니다. 지우려면 계정 탭에서 지우세요.',
     // uninstalling while a switch that was cut off is not settled: said before the window closes
     err_cut_off_running: 'Claude 데스크톱 앱 로그인 전환이 중간에 끊겼습니다. baton이 정리할 수 있도록 먼저 데스크톱 앱을 완전히 종료(트레이 아이콘에서도)한 뒤 제거하세요.',
@@ -529,7 +525,7 @@ const T = {
     lang_label: 'Language',
     theme_label: 'Theme', theme_title: 'Window colours: as Windows has them, or always light or dark',
     theme_auto: '◐ Auto', theme_light: '☀ Light', theme_dark: '☾ Dark',
-    sessions_title: 'Running sessions', sessions_sub: 'Each session runs in its own window. Closing this window does not stop them.',
+    sessions_title: 'Running sessions', 
     new_session: 'Start a session', no_sessions_title: 'No session is running',
     no_sessions_body: 'Pick a project folder and start Claude Code. When an account hits its limit, baton continues the same conversation on the next one.',
     need_account_first: 'Add an account first.', go_accounts: 'Add an account',
@@ -553,12 +549,12 @@ const T = {
     cl_waiting_hint: 'Answer in the session window to go on: {w}', ctx: 'context {p}% used',
     ch_none: 'No changed files', ch_files: '{n} files', ch_files1: '1 file', ch_btn: 'Changes', ch_title: 'Changes in {f}',
     ch_norepo: 'This folder is not a git repository, so there are no changes to show.', ch_nogit: 'git was not found. Install Git for Windows to see changes.',
-    ch_note: 'Files changed in this folder since the last commit (uncommitted work, new files included).', ch_loading: 'Reading changes…', ch_error: 'git could not read the changes: {e}',
+    ch_loading: 'Reading changes…', ch_error: 'git could not read the changes: {e}',
     gs_modified: 'modified', gs_added: 'added', gs_deleted: 'deleted', gs_renamed: 'renamed', gs_untracked: 'new', gs_conflict: 'conflict',
     also_open_hint: 'This conversation is also open in {w}. baton moves this session to a copy as soon as Claude finishes its current response.',
     ao_desktop: 'the Claude desktop app', ao_terminal: 'a terminal', ao_vscode: 'VS Code', ao_account: 'another session on {a}', ao_other: 'another Claude Code window',
     rc_on: 'Remote Control', details_more: 'Details', details_less: 'Less', d_path: 'Folder', d_started: 'Started', d_changes: 'Changes', ctx_short: 'Context', rc_where: 'Sign in to the Claude app on your phone or to claude.ai/code with the account {a} to see this session. After a switch it shows on the new account.',
-    start_rc: 'Turn on Remote Control', start_rc_hint: 'See and continue this session from the Claude app on your phone or claude.ai/code. It shows for the account the session runs on, and comes back on for the next account after a switch.',
+    start_rc: 'Turn on Remote Control (continue from your phone or the web)', 
     set_rc: 'Turn on Remote Control for new sessions by default',
     show_window: 'Show window', show_window_tip: "Bring this session's Claude Code window to the front",
     cut_title: '{n} sessions were cut off', cut_title1: '1 session was cut off',
@@ -566,18 +562,17 @@ const T = {
     cut_restart: 'PC restarted', cut_stopped: 'Stopped unexpectedly', cut_working: 'Was working',
     restore_btn: 'Reopen', restore_all: 'Reopen all', dismiss_btn: 'Dismiss', dismiss_all: 'Dismiss all',
     restore_started: 'Reopening; each session opens in its own window.', err_not_cut_off: 'That session was reopened or dismissed already.',
-    set_rules: 'Accounts per folder', set_rules_hint: 'Sessions in a folder with a rule (and in the folders in it) start and switch only on the accounts you choose. With one account, such a session never moves to another. Use it, say, to keep a company repository on the company account.',
+    set_rules: 'Accounts per folder', set_rules_hint: 'Sessions in a folder with a rule (and its subfolders) use only the accounts it names: work repositories on the work account only, say.',
     rules_none: 'No rules: sessions in every folder use every account.', rule_add: 'Add a rule', rule_edit: 'Change', rule_remove: 'Remove',
     rule_title: 'Accounts for a folder', rule_folder: 'Folder', rule_accounts: 'Accounts to use in this folder', rule_save: 'Save', rule_missing: 'No such account: {a}',
-    rule_saved: 'Rule saved.', rule_removed: 'Rule removed.', rule_note: 'A session that is already running only takes on a stricter rule; anything else applies from the next session.',
+    rule_saved: 'Rule saved.', rule_removed: 'Rule removed.', 
     err_rule_empty: 'Choose at least one account.', err_rule_account: "This folder's rule does not allow that account.", start_rule: 'By its rule, this folder uses only {a}.',
     err_no_window: "The session's window could not be found; it may be closed.", err_focus: "The session's window could not be brought forward; open it from the taskbar.",
-    set_notify: 'Windows notifications', set_notify_hint: "baton tells you with a Windows notification when you are not looking at the session window. Clicking one brings up that session's window.",
+    set_notify: 'Windows notifications', 
     notify_all: 'All: account switches and limits, when Claude waits for an answer, and when a response that took over 30 seconds is done',
     notify_important: 'Important only: all but finished responses', notify_off: 'Off', notify_test: 'Send a test notification',
     notify_sent: 'Sent. If nothing showed up, check baton and Do not disturb in Windows Settings → System → Notifications.',
     set_awake: 'Keep the PC from sleeping while a session works',
-    set_awake_hint: "Only while Claude works or a session waits for a limit to reset. The screen can still turn off, and Sleep or closing a laptop's lid still puts it to sleep.",
     trust_q: 'Do you trust this folder?', trust_body: 'Claude Code will be able to read and change files in it and run commands. Tick only for a folder you trust.',
     trust_ok: 'I trust this folder', trust_needed: 'Sessions start only in a trusted folder. Tick the box and press Start again.',
     folder_bad: 'Choose an existing folder on this PC (e.g. C:\\Users\\…).', folder_long: 'That path is too long. Choose a folder with a shorter path.',
@@ -599,7 +594,6 @@ const T = {
     cc_src_desktop: 'Claude desktop app', cc_src_native: 'native installer', cc_src_npm: 'npm', cc_src_winget: 'WinGet', cc_src_scoop: 'Scoop', cc_src_path: 'PATH', cc_src_config: 'path you set',
     cc_fallback: 'The Claude Code you chose is not available right now: {why}. baton uses Claude Code {v} ({src}) until it can be used again.',
     need_claude_old: 'No Claude Code on this PC works with baton, so sessions cannot start.', claude_unusable: 'No usable Claude Code', cc_update_cli: 'Update the CLI',
-    cc_note: 'Sessions already running keep their Claude Code; this applies to sessions started from now on.',
     err_not_updatable: 'This Claude Code cannot be updated from here. Press Check again, then try again.', err_claude_updating: 'Claude Code is already being updated. Wait for that window to finish.',
     // what to do about a Claude Code CLI too old for baton (the banner, the first-run screen)
     claude_cli_old_btn: 'Press Update the CLI to have it update itself (claude update).',
@@ -616,7 +610,6 @@ const T = {
     start_done: 'Claude Code opens in a new window. Work there.', choose_folder_first: 'Choose a folder.',
     pick_conv_first: 'Choose a conversation to continue.',
     import_btn: 'Bring in a conversation', import_title: 'Bring in a Claude Code conversation',
-    import_sub: 'Continue in baton a conversation you had in the Claude desktop app or a terminal. Choose one, then the account to start on.',
     import_search: 'Search by title, first prompt or folder', import_none: 'No conversations yet. Conversations you have in Claude Code show up here.',
     import_no_match: 'No conversation matches.', import_go: 'Continue this conversation',
     src_desktop: 'Claude desktop app', src_cli: 'Terminal', src_vscode: 'VS Code', src_other: 'Claude Code',
@@ -675,28 +668,32 @@ const T = {
     conv_bad_hint: 'baton starts sessions only in folders on this PC (such as C:\\…) with a path shorter than 248 characters, so this conversation cannot continue from here.',
     import_more: 'Only the newest 200 conversations are shown. For older ones, run baton sessions --max 1000 on the command line and continue one with baton resume <id>.',
     copy_ok: 'Continue in a copy (leaves the original as it is)',
-    accounts_title: 'Accounts', accounts_sub: 'Sign in once per account (including two-factor authentication) and it stays signed in. Switching never signs in again.',
+    accounts_title: 'Accounts',
     add_account: 'Add account', check_logins: 'Check sign-ins', checking: 'Checking…',
     no_accounts_title: 'No accounts yet',
     no_accounts_body: 'Add each Claude account you want to use. Each one signs in once in your browser.',
-    st_ok: 'Ready', st_limited: 'Limited until {t}', st_needs_login: 'Sign in again', st_signed_out: 'Not signed in',
-    st_blocked: 'Blocked', st_off: 'Off', st_dup: 'Duplicate account', st_signing: 'Signing in…',
-    kept: 'Signed in', checked_at: 'checked {t}', not_checked: 'not checked yet',
+    st_limited: 'Limited until {t}', st_needs_login: 'Sign in again', st_signed_out: 'Not signed in',
+    st_blocked: 'Blocked', st_dup: 'Duplicate account', st_signing: 'Signing in…',
+    st_checked: 'Sign-in checked {t}', st_not_checked: 'Sign-in not checked yet',
     use_5h: '5-hour limit', use_7d: 'Weekly limit', use_resets: 'resets {t}', use_asof: 'as of {t}',
-    use_resets_by: 'resets by {t}', use_asof_app: 'desktop app\'s record, as of {t}', use_no_limits: 'No plan limits reported.',
-    use_latest_tip: 'The desktop app\'s record does not say when the window resets, so this is the latest it can: the record\'s time plus the window\'s length (5 hours, 7 days).',
-    org_unnamed: 'Organization {id}…', org_current: 'The app is on it', org_current_tip: 'The desktop app is on this organization now (by its latest usage record).',
-    org_no_usage: 'No usage reported yet.', org_others: '{n} more organization(s) of this Claude account (not baton accounts)',
-    org_others_hint: 'baton does not use these organizations\' limits. To use one, add an account and choose that organization when you sign in. The desktop app switches organizations within one sign-in, but a baton account (a Claude Code sign-in) stays with the organization chosen at sign-in.',
+    use_5h_short: '5-hour', use_7d_short: 'Weekly',
+    use_asof_app: 'desktop app\'s record, as of {t}', use_no_limits: 'No 5-hour or weekly limit',
+    use_reset_unknown: 'reset time not known',
+    use_unread: 'Usage unavailable · {t}', use_unread_short: 'Usage unavailable',
+    org_unnamed: 'Organization {id}…', org_current_tip: 'The desktop app is on this organization now (by its latest usage record).',
+    org_no_usage: 'No usage reported yet', org_others: 'Other organizations of the same Claude account. baton does not use them.',
+    org_more: 'Show other organizations ({n})',
+    org_all: 'Show organizations ({n})',
+    org_hide: 'Hide them',
     use_unknown: 'No usage yet. Check sign-ins asks Claude Code for it.',
     use_checking: 'Checking usage…',
     login_again: 'Sign in again', enabled_label: 'Use for switching', use_short: 'Use', up: 'Up', down: 'Down', remove: 'Remove',
     unblock: 'Resolved — use again',
-    order_hint: 'Accounts are used from the top. Putting the account you use in the Claude desktop app last saves its desktop chat limit.',
+    help_q: 'What this means',
     blocked_hint: 'Blocked (on hold, billing problem or revoked sign-in). Once resolved, press Resolved — use again (no new sign-in needed). Sign in again only if the sign-in was revoked.',
     dup_hint: 'Turned off: it signed in as an account you already added. Sign it in as a different account.',
     add_title: 'Add account', add_name: 'Account name (only used inside baton)', add_name_hint: 'lowercase letters, digits and - (e.g. personal, work)',
-    add_email: 'Email of this account (recommended)', add_email_hint: 'It is pre-filled on the sign-in page, which helps you sign in to the right account.',
+    add_email: 'Email of this account (recommended)', 
     add_private: 'My browser is already signed in to another Claude account (sign in in an InPrivate window)',
     add_go: 'Open sign-in window',
     signin_title: 'Signing in “{a}”', signin_close_hint: 'Closing the sign-in window (the black one) cancels the sign-in; the account stays in the list as Not signed in, and Sign in again continues it.',
@@ -712,7 +709,7 @@ const T = {
     res_busy: 'A session is running on “{a}”, so it cannot sign in again now. Try after the session ends.',
     res_error: 'Signing in “{a}” failed: {m}', retry_private: 'Sign in again in InPrivate', retry: 'Try again', dismiss: 'Dismiss',
     in_use: 'In use', in_use_hint: 'A session is running on this account.',
-    add_how: 'A sign-in window (black) opens and your browser shows the Claude sign-in page. Finish signing in and two-factor authentication; the account then appears here. If the browser does not open, paste the address shown in the black window into it.',
+    add_how: 'Your browser opens the Claude sign-in page. Once you have signed in, the account shows here.',
     add_tip_second: 'If your browser is already signed in to claude.ai as another account, it will connect that account. Sign out of claude.ai first, or paste the address shown in the black window into an InPrivate window.',
     add_started: 'Sign-in window opened. Finish signing in in your browser.',
     login_started: 'Sign-in window opened.',
@@ -721,12 +718,10 @@ const T = {
     remove_go: 'Remove', removed: 'Removed “{a}”.',
     notice_title: 'Please read this first',
     notice_points: [
-      'Being signed in to several of your own accounts is not what this notice is about. It is about continuing on another account after a usage limit.',
-      'When the account in use hits its usage limit, baton stops Claude Code and continues the same conversation on another account.',
+      'When the account in use hits its usage limit, baton continues the same conversation on another account. That account reads the whole conversation again, which uses part of its quota.',
       'Only add accounts you personally own. Sharing an account with other people is against Anthropic\'s terms.',
       'Anthropic\'s Usage Policy prohibits intentionally bypassing restrictions in its products without permission and using multiple accounts to get around its safeguards. Continuing past a usage limit on another account may be treated as exactly that, and Anthropic can suspend accounts without notice. No Anthropic source says this use is allowed. Use it at your own risk.',
-      'Each switch makes the next account read the whole conversation again, which uses part of its quota.',
-      'baton never reads or stores the credentials of its accounts; Claude Code signs in and refreshes each account itself. If you turn on switching the desktop app\'s sign-in, baton keeps copies of the app\'s sign-in files as they are, never decrypted or sent anywhere.',
+      'baton never reads or stores the credentials of its accounts; Claude Code signs in and refreshes each account itself.',
     ],
     notice_ack: 'I have read this and want baton to switch accounts.',
     choose_mode: 'Switch mode',
@@ -734,11 +729,6 @@ const T = {
     mode_confirm_desc: 'Ask in the session window before each switch; you confirm there with Enter. (Recommended)',
     mode_off_desc: 'Never switch automatically; use the button in this window when needed.',
     ob_welcome_title: 'Welcome to baton',
-    ob_welcome_points: [
-      'Sign in once per account (including two-factor authentication) and it stays signed in.',
-      'Pick a folder and start a session: Claude Code opens in its own window.',
-      'When an account hits its limit, the same conversation continues on the next one.',
-    ],
     ob_claude_title: 'Claude Code',
     ob_claude_desktop: 'baton uses Claude Code {v} from your Claude desktop app. Nothing else to install.',
     ob_claude_cli: 'baton uses your installed Claude Code {v}.',
@@ -746,21 +736,34 @@ const T = {
     ob_claude_wait: 'Looking for Claude Code…',
     next: 'Next', back: 'Back', finish: 'Get started', save: 'Save', apply: 'Apply',
     ack_needed: 'Tick the box to turn on automatic or confirmed switching.',
-    settings_title: 'Settings', set_mode: 'Switch mode', set_mode_hint: 'Questions appear in the session\'s own window.',
+    settings_title: 'Settings', set_mode: 'Switch mode', 
     set_exhausted: 'When every account is limited', ex_wait: 'Wait for the first account to free up, then continue', ex_stop: 'Stop and show how to continue later',
     set_advanced: 'Advanced', set_cooldown: 'Minimum seconds between switches', set_max: 'Most switches per hour', set_retry: 'Minutes to wait when the reset time is unknown',
     set_prompt: 'Message sent to the next account to continue', set_share: 'Share your usual Claude Code setup (skills, CLAUDE.md, …) with every account',
     set_claude_which: 'Claude Code to use',
-    claude_which_note: 'Either way, sessions open in a Claude Code window of their own (a terminal screen), not inside the desktop app.', set_claude_bundle: 'Also use the Claude Code inside the Claude desktop app',
+    set_claude_bundle: 'Also use the Claude Code inside the Claude desktop app',
     saved: 'Saved.', set_lang: 'Language', lang_auto: 'Same as Windows',
-    help_title: 'How baton works',
+    help_title: 'What baton does',
+    app_def: 'baton keeps Claude Code going on your Claude accounts: when the one in use hits its limit, the same conversation goes on with the next.',
+    app_steps: [
+      'Add your accounts on the Accounts tab. Each signs in only once.',
+      'Start a session on the Sessions tab. baton does the rest.',
+    ],
+    acc_help: [
+      'Each account signs in only once.',
+      'Accounts are used from the top; ▲▼ change the order.',
+      'An account uses the limits of the one organization picked when it signed in. To use another organization too, add another account and pick that one.',
+    ],
+    dl_help_switch: 'Switches the desktop app\'s sign-in to the account you pick. If the app runs, baton quits it first.',
+    dl_unnamed_tip: 'Whose it is is unknown, so it cannot be put back. Deleting it changes no sign-in.',
+    use_unread_tip: 'Claude Code got no usage from Anthropic. On an organization whose plan has ended (a cancelled Team plan, say), Claude Code cannot be used.',
+    use_no_limits_tip: 'This plan has neither limit. The Free plan is like that, and Claude Code cannot be used on it.',
+    org_noname_tip: 'An organization\'s name is known only once Claude Code has signed in to it.',
+    dk_pick: 'Pick the desktop app accounts that list this conversation.',
     help_points: [
-      'Each account has its own Claude Code profile; Claude Code manages its sign-in.',
-      'A session opens as a Claude Code window. Work there as usual.',
-      'When the account in use hits its limit, baton stops Claude Code safely and reopens the same conversation on the next account (about 5-10 seconds).',
-      'The conversation and project folder stay the same; background commands that were running end and are not re-run.',
-      'The Claude desktop app\'s own sign-in does not change unless you switch it yourself on the Accounts tab (an unofficial option, off unless you turn it on in Settings); baton\'s accounts are signed in separately.',
-      'To paste a picture (a screenshot, say) in a session window, press Alt+V. Ctrl+V and the terminal\'s other paste keys paste only text. An image file is attached when you drag it onto the window or paste its full path; type @ and part of a name to point Claude at a file in the folder.',
+      'A session opens in a Claude Code window: work there as usual. Closing this window does not stop it.',
+      'When the account changes, the conversation and the folder stay the same; only background commands running then end.',
+      'To paste an image into a session window, press the left Alt+V.',
     ],
     notice_short: 'Before you use it', diag_title: 'Diagnostics', diag_run: 'Run diagnostics', diag_running: 'Running…',
     open_data: 'Open data folder', cli_title: 'Command line', cli_body: 'baton.exe in the same folder offers everything from PowerShell too; in that folder, e.g. .\\baton.exe list, .\\baton.exe run.',
@@ -780,7 +783,6 @@ const T = {
     upd_banner: 'baton {v} is out.', upd_banner_go: 'Details', set_upd: 'Check for a newer baton when it opens (GitHub)',
     uninstall_go: 'Uninstall', uninstall_confirm: 'This window closes and the uninstall window asks once more. End running sessions first.', uninstall_ok: 'Open uninstall',
     office_set: 'Show the office (just for fun)',
-    office_set_hint: 'Shows the Claude Code conversations on this PC as people at work in an office. An Office tab appears, and the office can pop out into a window of its own for another screen. It only reads the conversations and changes nothing.',
     office_window_title: 'baton office', office_floor_guide: 'Floor guide', office_follow: 'Follow the latest session', office_no_floors: 'No floors yet.',
     office_floor_sessions: '{n} sessions', office_floor_session1: '1 session', office_active_now: 'active now', office_quiet_more: '{n} quiet floors', office_quiet_more1: '1 quiet floor', office_quiet_less: 'Hide quiet floors',
     office_popout: 'Pop out', office_popout_tip: 'Opens the office alone in a window of its own, handy on another screen.',
@@ -837,7 +839,6 @@ const T = {
     // showing a session in the Claude desktop app
     dk_btn: 'Choose desktop app accounts', dk_btn_wait: 'It can show in the desktop app after its first message.',
     dk_title: 'Show in the Claude desktop app', dk_loading: 'Looking at the desktop app…', dk_apply: 'Apply',
-    dk_intro: 'Pick the accounts whose Claude desktop app lists this session in its Code tab. It is not listed for the accounts you leave unticked. Nothing is uploaded: the desktop app opens the same conversation on this computer.',
     dk_active: 'Signed in to the desktop app now', dk_used: 'Shows when you switch the desktop app to this account or organization',
     dk_current: 'The list the desktop app shows now',
     dk_unused: 'Not used in the desktop app yet: it shows once you sign in with this account there',
@@ -862,9 +863,7 @@ const T = {
     dk_problem_link_failed: 'baton could not make this conversation openable for the desktop app.',
     dk_problem_no_file: 'It can show in the desktop app after its first message.',
     dk_running: 'The desktop app is open now: for the account it is signed in to, a change shows after you quit it completely (also from its tray icon) and open it again.',
-    dk_tip_copy: 'If you open it in the desktop app while baton is running it, baton goes on in a copy so neither side overwrites the other. The desktop app keeps the original and the copy shows next to it.',
-    dk_tip_hide: 'To hide it, untick it here rather than deleting it in the desktop app: deleting it there can let the conversation file be cleaned up later.',
-    dk_tip_limits: 'Going on with it in the desktop app uses the limits of the account the desktop app is signed in to.',
+    dk_tip_hide: 'To hide it, untick it here rather than deleting it in the desktop app.',
     dk_done: 'Done.', dk_next_open: 'It shows the next time you open the Claude desktop app.',
     dk_restart: 'Quit the Claude desktop app (also from its tray icon) and open it again to see the change.',
     dk_switch: 'It shows when you switch to that account in the desktop app.', dk_gone_quit: 'It disappears from the desktop app after you quit it. Keep this window open until then.',
@@ -874,7 +873,7 @@ const T = {
     dk_off: 'You unticked it here, so “Show every conversation in every account of the desktop app” leaves it off this account too.',
     // every conversation on this PC
     all_title: 'All conversations on this PC',
-    all_sub: 'Every Claude Code conversation on this PC: from the desktop app, a terminal, VS Code and baton. Choose the desktop app accounts that list one, or delete it, without opening it in baton first. A session\'s earlier parts and copies are folded under its newest conversation.',
+    all_sub: 'Every Claude Code conversation on this PC, wherever it was had: continue one here, show it in the desktop app, or delete it.',
     all_count: '{n} conversations', all_count_folded: '{n} conversations ({m} earlier parts and copies folded)',
     all_parts_show: 'Show {n} earlier parts and copies', all_parts_hide: 'Hide them',
     all_part_earlier: 'Earlier part', all_part_file: 'Another file of it', all_part_copy: 'Copy', all_part_original: 'Original', all_part_branch: 'Another branch',
@@ -882,7 +881,6 @@ const T = {
     all_reload: 'Refresh', all_more: 'Show {n} more', all_capped: 'Showing the newest {n} conversations.',
     all_none: 'There are no Claude Code conversations on this PC yet.', all_on: 'Shown in every account',
     dk_all_set: 'Show every conversation in every account of the desktop app',
-    dk_all_set_hint: 'So that the same conversations show whichever account the desktop app is signed in to, baton lists each Claude Code conversation on this PC (from the desktop app, a terminal, VS Code or baton) in the Code tab of every account: baton\'s accounts and every account the desktop app has been signed in to. New conversations are listed while baton\'s window is open. A conversation is not listed again where you deleted it in the desktop app or unticked it in baton, nor when its folder is gone. Turning this off takes what it listed off again.',
     dk_all_on: 'Turned on. Every conversation is listed in every account\'s desktop app in a moment. If the desktop app is open, they show for the account it is signed in to after you quit it completely (also from its tray icon) and open it again.',
     dk_all_off: 'Turned off. Entries taken off the desktop app: {n}.', dk_all_off_none: 'Turned off.',
     dk_all_off_quit: 'For the account it is signed in to, they go once you quit the desktop app while this window is open.',
@@ -895,18 +893,14 @@ const T = {
     dk_kept: 'baton keeps its sign-in: you can switch the desktop app to it on the Accounts tab.',
     // switching the Claude desktop app's sign-in between your own accounts (unofficial; off unless turned on)
     dl_set: 'Switch the Claude desktop app between your accounts (unofficial)',
-    dl_set_hint: 'baton keeps each account\'s desktop app sign-in on this PC and puts the one you choose back while the app is quit, so you switch without an email code. Off by default.',
-    dl_set_where: 'Switch it on the Accounts tab.',
     dl_leftover: 'baton still keeps {n} desktop app sign-in(s) from before.', dl_leftover_go: 'Delete them',
     dl_notice_title: 'Before baton switches the desktop app\'s sign-in',
     dl_notice_points: [
-      'This lets baton switch the Claude desktop app between your own Claude accounts without signing in again. It stays off unless you turn it on.',
-      'How: while the desktop app is fully quit, baton moves the app\'s sign-in (its cookies, its site storage and six entries of its settings file, two of them encrypted tokens) into {path} and puts the chosen account\'s back. baton only copies and moves these files as they are: it never decrypts them and never sends them anywhere. The cookies and tokens stay encrypted as the app keeps them, usable only from your Windows account on this PC; the site storage is not encrypted, in the app either. Some of the app\'s own preferences kept in its site storage follow the account too.',
-      'This is not an Anthropic feature. No Anthropic source says it is allowed, and it is not how the app is meant to be used. Anthropic may treat it, especially switching after a usage limit, as getting around its products or limits, and can suspend accounts. baton does not hide that one PC uses several accounts. The risk to your accounts is yours.',
-      'It is unofficial and can stop working with any update of the desktop app; the app may then ask you to sign in again (an email code). baton changes nothing when the app looks different from what it knows.',
-      'It switches only when you ask, and only while the desktop app is fully quit. If the app runs, baton quits it first, only when nothing in it is working, and opens it again after. It never switches on its own, and never because of a usage limit.',
-      'Only your own accounts. While this is on, use Log out in the Claude desktop app only for an account you want to stop using: Log out ends that sign-in on Claude\'s servers, so baton\'s copy of it stops working too (signing in again needs an email code). To add an account, use “Add an account to the desktop app” on baton\'s Accounts tab.',
-      'Turning this off, or uninstalling baton, deletes every sign-in baton kept. The desktop app stays signed in to the account it is on. This does not sign the accounts out on Claude\'s servers: to end a sign-in too, switch the app to it, use Log out there, then forget it in baton.',
+      'This lets baton switch the Claude desktop app between your own Claude accounts without signing in again. It switches only when you pick an account. It is not an Anthropic feature: it is unofficial.',
+      'While the desktop app is fully quit, baton moves the app\'s sign-in (its cookies, site storage and settings entries, encrypted tokens among them) into {path} as it is, and puts the chosen account\'s back. It never decrypts them and never sends them anywhere. If the app runs, baton quits it first, only when nothing in it is working, and opens it again after.',
+      'Only your own accounts. Anthropic may treat switching, especially after a usage limit, as getting around its limits, and can suspend accounts; no Anthropic source says it is allowed. An update of the desktop app can stop it working, and the app may then ask you to sign in again (an email code). The risk is yours.',
+      'While this is on, do not use Log out in the desktop app: it ends the sign-in on Claude\'s servers too, so the kept copy stops working. To add an account, use “Add an account to the desktop app” on the Accounts tab.',
+      'Turning this off, or uninstalling baton, deletes every sign-in baton kept. The desktop app stays signed in to the account it is on.',
     ],
     dl_notice_ack: 'I have read this, I accept the risk to my accounts, and I want baton to switch the desktop app\'s sign-in when I ask.',
     dl_on: 'Turn on', dl_on_done: 'Switching the desktop app\'s sign-in is on. Switch it on the Accounts tab.',
@@ -918,17 +912,15 @@ const T = {
     dl_off_go: 'Turn off and delete them', dl_off_go_none: 'Turn off', dl_off_done: 'Switching the desktop app\'s sign-in is off.',
     dl_not_revoked: 'Deleting them does not sign the accounts out on Claude\'s servers.',
     dl_title: 'Claude desktop app sign-in',
-    dl_sub: 'Choose the account the Claude desktop app signs in with. If the app runs, baton checks that nothing in it is working, quits it, switches, and opens it again.',
-    dl_pill_running: 'Running', dl_pill_quit: 'Not running',
     dl_running: 'The desktop app is running. To switch, baton checks that nothing in it is working, quits it, and opens it again.',
     dl_running_quit_it: 'The desktop app is running. Quit it completely (also from its tray icon) first.',
     dl_loading: 'Looking at the desktop app\'s sign-ins…', dl_switching: 'Switching the desktop app\'s sign-in…',
-    dl_now: 'Signed in now', dl_baton: 'baton: {a}', dl_not_baton: 'Not one of baton\'s accounts',
-    dl_kept: 'Kept {t}', dl_not_kept_pill: 'Not kept yet', dl_not_kept: 'Not kept yet: baton keeps it when you switch away.',
+    dl_now: 'Signed in now', dl_baton: 'baton account: {a}', dl_not_baton: 'Not one of baton\'s accounts',
+    dl_kept: 'Sign-in kept {t}', dl_not_kept_pill: 'Not kept yet', dl_not_kept: 'Not kept yet: baton keeps it when you switch away.',
     dl_damaged_pill: 'Not whole',
     dl_signed_out: 'The desktop app is signed out on this PC. Open it and sign in to the account to add.',
     dl_none: 'baton keeps no sign-in of the desktop app yet.',
-    dl_use: 'Switch the desktop app to this account', dl_use_now: 'The desktop app is on this account now.', dl_use_not_kept: 'baton keeps no sign-in for it yet.',
+    dl_use: 'Switch to this account', dl_use_not_kept: 'baton keeps no sign-in for it yet.',
     dl_new: 'Add an account to the desktop app', dl_new_title: 'Add an account to the desktop app',
     dl_new_body: 'baton keeps the sign-in of {a} and empties the desktop app\'s sign-in on this PC only. Nothing is sent to Claude, so {a} stays signed in where baton keeps it. Then sign in to the other account in the desktop app (an email code), and switch between them here.',
     dl_new_blank: 'The desktop app has no sign-in to keep. baton sets aside what is left of it on this PC and empties it. Then sign in to the account to add in the desktop app (an email code), and switch between your accounts here.',
@@ -955,12 +947,12 @@ const T = {
     dl_recovered_first: 'A switch that was cut off was undone first.',
     dl_stashed: 'What the signed-out desktop app had left was set aside (no token recorded); you can delete it on the Accounts tab.',
     dl_rename: 'Rename', dl_rename_title: 'Rename “{a}”', dl_rename_label: 'Name (only used inside baton)',
-    dl_rename_hint: 'Up to 40 characters. Leave it empty to go back to the name baton gives it.', dl_rename_go: 'Save the name', dl_renamed: 'Name saved.',
+    dl_rename_go: 'Save the name', dl_renamed: 'Name saved.',
     dl_forget: 'Forget', dl_forget_title: 'Forget the sign-in of “{a}”?',
     dl_forget_body: 'baton deletes the sign-in of {a} it keeps. The desktop app is not changed. To switch to {a} again, sign in to it in the app (an email code).',
     dl_forget_servers: 'This does not sign the account out on Claude\'s servers. To end that sign-in too, switch the app to it, use Log out there, then forget it here.',
     dl_forget_go: 'Delete the kept sign-in', dl_forgot: 'Deleted the kept sign-in of {a}.',
-    dl_unnamed: 'Left by the signed-out app (no token recorded)', dl_unnamed_kept: 'set aside {t}',
+    dl_unnamed: 'App data left while signed out', dl_unnamed_kept: 'set aside {t}',
     dl_unnamed_title: 'Delete what the signed-out app left?', dl_unnamed_body: 'baton deletes what the desktop app had left while no sign-in token was recorded in it.',
     dl_unnamed_go: 'Delete it', dl_unnamed_gone: 'Deleted.',
     dl_forget_all: 'Delete all kept sign-ins', dl_forget_all_title: 'Delete every kept sign-in?',
@@ -973,7 +965,8 @@ const T = {
     dl_leftover_unnamed_too: 'It also keeps {n} item(s) a signed-out desktop app left (no token recorded).',
     dl_forget_all_go: 'Delete them all', dl_forgot_all: 'Deleted {n} kept sign-in(s).',
     dl_open_after: 'Open the desktop app afterwards',
-    dl_no_logout: 'While this is on, use Log out in the Claude desktop app only for an account you want to stop using: Log out ends that sign-in on Claude\'s servers, so baton\'s copy of it stops working too (signing in again needs an email code). To add an account, use “Add an account to the desktop app” here.',
+    dl_no_logout_h: 'Do not use Log out in the desktop app.',
+    dl_no_logout: 'It stops the kept sign-in working too. Add accounts with “Add an account to the desktop app” below.',
     dl_cutoff: 'A switch of the desktop app\'s sign-in was cut off. Quit the desktop app completely, then put it back as it was.', dl_putback: 'Put it back',
     dl_recovered: 'A switch that was cut off was undone: the desktop app is back on {a}.', dl_recovered_blank: 'A switch that was cut off was undone: the desktop app is signed out again.',
     dl_recovered_none: 'No switch was cut off; there was nothing to put back.',
@@ -987,7 +980,6 @@ const T = {
     // copies a switch that stopped early left in the app's folder
     dl_copies: 'A switch that stopped early left {n} copy(ies) in the desktop app\'s folder (of the app\'s settings and a sign-in\'s files).',
     dl_copies_go: 'Delete the copies', dl_copies_gone: 'Deleted the copies.',
-    dl_acct_pill: 'Desktop app: signed in now',
     dl_remove_note: 'The desktop app sign-in baton keeps for this Claude account stays; delete it on the Accounts tab.',
     // uninstalling while a switch that was cut off is not settled: said before the window closes
     err_cut_off_running: 'A switch of the Claude desktop app\'s sign-in was cut off. Quit the desktop app completely (also from its tray icon) first, so baton can settle it, then uninstall.',
@@ -1030,7 +1022,7 @@ const T = {
 };
 
 const S = { state: null, lang: 'ko', tab: null, lastJSON: '', onboardingShown: false, mainDirty: false,
-  ui: { doctorOut: null, doctorOk: true, doctorRunning: false, advancedOpen: false, signinPrivate: false, dismissed: {}, runOpen: {} },
+  ui: { doctorOut: null, doctorOk: true, doctorRunning: false, advancedOpen: false, signinPrivate: false, dismissed: {}, runOpen: {}, orgsOpen: {} },
   // dl: the desktop app's sign-ins as the card last read them (desktop/logins), read again when the
   // state's summary of them changes (key); busy while a change is under way.
   dl: { key: '', view: null, err: null, loading: false, busy: false, recoverErr: null } };
@@ -1056,6 +1048,92 @@ function h(tag, props, ...kids) {
   for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
   return el;
 }
+
+// ---- explanations ("?") ----------------------------------------------------------------
+
+// helpTip is a "?" beside something, holding what it means: it shows while the pointer is on it
+// (or on the box itself) or the keyboard is on it, and a click keeps it open until another click
+// on it, a click elsewhere or Escape. Each part is a paragraph: text as it is, or helpNote(key).
+// id names it among the page's explanations: the one kept open stays open across redraws
+// (S.ui.help). What must be read before acting (a warning, what a confirmation does, an error,
+// what is happening now) is never put in one.
+let helpSeq = 0;
+function helpTip(id, ...parts) {
+  const open = S.ui.help === id;
+  const domId = 'help-' + (++helpSeq);
+  const pop = h('span', { class: 'help-pop', role: 'tooltip', id: domId },
+    parts.filter((x) => x !== null && x !== undefined && x !== '').map((x) => h('span', { class: 'help-p' }, x)));
+  const btn = h('button', { type: 'button', class: 'help-btn', text: '?', 'aria-label': t('help_q'), 'aria-describedby': domId,
+    'aria-expanded': String(open) });
+  const box = h('span', { class: 'help' + (open ? ' open' : '') }, btn, pop);
+  btn.addEventListener('click', (e) => {
+    e.preventDefault(); // inside a label: not its box's click
+    const opening = !box.classList.contains('open');
+    closeHelp();
+    if (!opening) { box.classList.add('shut'); return; } // closed although the pointer is still on it
+    box.classList.remove('shut');
+    box.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
+    S.ui.help = id;
+    placeHelp(box);
+  });
+  pop.addEventListener('click', (e) => e.preventDefault()); // reading it inside a label ticks nothing
+  box.addEventListener('pointerenter', () => placeHelp(box));
+  box.addEventListener('pointerleave', () => box.classList.remove('shut'));
+  box.addEventListener('focusin', () => placeHelp(box));
+  box.addEventListener('focusout', () => box.classList.remove('shut'));
+  // Redrawn while open or under the pointer: placed once it is on the page (the redraw is
+  // synchronous, so a microtask runs right after it, and runs in a hidden window too).
+  queueMicrotask(() => { if (box.isConnected && (open || box.matches(':hover'))) placeHelp(box); });
+  return box;
+}
+
+// helpNote is one paragraph of an explanation: the bold sentence key_h, then key.
+function helpNote(key) { return [h('b', { text: t(key + '_h') }), ' ', t(key)]; }
+
+// placeHelp puts an explanation under its "?" (over it when there is no room below), inside the
+// window: it is fixed to the window, so no card or dialog that scrolls cuts it off.
+function placeHelp(box) {
+  const btn = box.querySelector('.help-btn'), pop = box.querySelector('.help-pop');
+  if (!btn || !pop) return;
+  const edge = 8, gap = 6, r = btn.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  pop.style.maxWidth = Math.min(340, vw - 2 * edge) + 'px';
+  const w = pop.offsetWidth, ht = pop.offsetHeight;
+  const below = r.bottom + gap;
+  pop.style.left = Math.max(edge, Math.min(r.left - 10, vw - w - edge)) + 'px';
+  pop.style.top = (below + ht <= vh - edge || r.top - gap - ht < edge ? below : r.top - gap - ht) + 'px';
+}
+
+// helpsShown are the explanations showing now: kept open, or with the pointer or the keyboard
+// on them. While a dialog is open, only its own count (the page behind it takes no input).
+function helpsShown() {
+  const scope = document.querySelector('dialog[open]') || document;
+  return [...scope.querySelectorAll('.help')].filter((b) => !b.classList.contains('shut')
+    && (b.classList.contains('open') || b.matches(':hover') || b.matches(':has(.help-btn:focus-visible)')));
+}
+
+// closeHelp closes the explanation kept open, if any.
+function closeHelp() {
+  S.ui.help = null;
+  document.querySelectorAll('.help.open').forEach((b) => {
+    b.classList.remove('open');
+    const btn = b.querySelector('.help-btn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  });
+}
+document.addEventListener('click', (e) => { if (S.ui.help && !(e.target.closest && e.target.closest('.help'))) closeHelp(); });
+// Escape closes what explanation shows first (in a dialog, not the dialog with it).
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const shown = helpsShown();
+  if (!shown.length) return;
+  closeHelp();
+  shown.forEach((b) => b.classList.add('shut'));
+  e.preventDefault(); e.stopPropagation();
+}, true);
+window.addEventListener('scroll', () => helpsShown().forEach(placeHelp), true);
+window.addEventListener('resize', () => helpsShown().forEach(placeHelp));
 
 // The session token: the window URL carries a one-time code, exchanged here
 // once; the token is kept for reloads of this tab only.
@@ -1393,7 +1471,7 @@ function usableAccounts(st) {
 function viewSessions(st) {
   const canStart = usableAccounts(st).length > 0;
   const head = h('div', { class: 'card-head' },
-    h('div', {}, h('h2', { text: t('sessions_title') }), h('p', { class: 'muted small', text: t('sessions_sub') })),
+    h('h2', { text: t('sessions_title') }),
     h('div', { class: 'actions' },
       h('button', { class: 'btn', text: t('import_btn'), disabled: !canStart || !st.claude.found, onclick: () => openImport() }),
       h('button', { class: 'btn primary', text: t('new_session'), disabled: !canStart || !st.claude.found, onclick: () => startSession() })));
@@ -1491,9 +1569,8 @@ function allCard(st, canStart) {
   draw();
   return h('div', { class: 'card' },
     h('div', { class: 'card-head' },
-      h('div', {}, h('h3', {}, h('span', { text: t('all_title') + ' ' }), count,
-        st.config.desktop_show_all && st.desktop ? h('span', { class: 'pill info', text: t('all_on') }) : null),
-      h('p', { class: 'muted small', text: t('all_sub') })),
+      h('h3', {}, h('span', { text: t('all_title') + ' ' }), count,
+        st.config.desktop_show_all && st.desktop ? h('span', { class: 'pill info', text: t('all_on') }) : null, helpTip('all', t('all_sub'))),
       h('div', { class: 'actions' }, reload)),
     h('div', { class: 'field' }, search), h('div', { class: 'mt6' }, box), more);
 }
@@ -1525,7 +1602,10 @@ async function loadAll() {
   const A = S.all || (S.all = { list: null, at: 0, failed: '', q: '', shown: 20, loading: false });
   if (A.loading) { A.again = true; return; }
   A.loading = true;
-  try { A.list = await api('conversations?all=1&fold=1&max=' + ALL_CAP); A.failed = ''; } catch (e) { A.failed = errText(e); if (!A.list) A.list = []; }
+  // Anything but a list is no conversation: A.list stays a list once read, or allCard would read
+  // it again at once on every redraw, and each answer redraws the tab.
+  try { const got = await api('conversations?all=1&fold=1&max=' + ALL_CAP); A.list = Array.isArray(got) ? got : []; A.failed = ''; }
+  catch (e) { A.failed = errText(e); if (!A.list) A.list = []; }
   A.at = Date.now(); A.loading = false;
   if (A.again) { A.again = false; loadAll(); return; }
   if (S.tab === 'sessions') render();
@@ -1668,7 +1748,7 @@ async function openDesktop(sessionId, after) {
   const body = h('div', {}, h('p', { class: 'muted small' }, h('span', { class: 'spin' }), ' ', t('dk_loading')));
   const err = h('div', { class: 'err' });
   const apply = h('button', { class: 'btn primary', text: t('dk_apply'), disabled: true });
-  openDialog(h('h2', { text: t('dk_title') }), h('p', { class: 'small dk-intro', text: t('dk_intro') }), body, err,
+  openDialog(h('h2', { text: t('dk_title') }), h('p', { class: 'small muted dk-pick', text: t('dk_pick') }), body, err,
     h('div', { class: 'foot' }, h('button', { class: 'btn', text: t('cancel'), onclick: closeDialog }), apply));
   let v;
   try { v = await api('desktop/places?session_id=' + encodeURIComponent(sessionId)); } catch (e) { body.replaceChildren(h('p', { class: 'err', text: errText(e) })); return; }
@@ -1688,7 +1768,7 @@ async function openDesktop(sessionId, after) {
     v.problem ? h('div', { class: 'tip warn-tip', text: t('dk_problem_' + v.problem) }) : null,
     h('div', { class: 'dk-places' }, v.places.map((p) => desktopRow(v, p, picked))),
     v.app_running ? h('p', { class: 'small dk-running', text: t('dk_running') }) : null,
-    h('ul', { class: 'small muted dk-tips' }, [t('dk_tip_copy'), t('dk_tip_hide'), t('dk_tip_limits')].map((x) => h('li', { text: x }))),
+    h('p', { class: 'small muted dk-hide', text: t('dk_tip_hide') }), // a caution: not in the "?"
   ].filter(Boolean));
   apply.disabled = false;
   apply.addEventListener('click', async () => {
@@ -1769,11 +1849,17 @@ function cloudName(id) {
 // contextFact: how full the session's context window is, as a small meter.
 function contextFact(p) {
   const pct = Math.max(0, Math.min(100, p));
+  return h('span', { class: 'fact', title: t('ctx', { p: Math.round(pct) }) }, t('ctx_short'),
+    meterEl(pct, t('ctx_short'), true), h('span', { class: 'nums', text: Math.round(pct) + '%' }));
+}
+
+// meterEl is a bar filled to pct (0-100), green, then amber from 70 and red from 90; mini is
+// the small one that sits in a line of text.
+function meterEl(pct, label, mini) {
   const fill = h('span', { class: 'fill ' + (pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : 'ok') });
   fill.style.width = pct + '%'; // CSSOM: the page's CSP allows no inline style attributes
-  return h('span', { class: 'fact', title: t('ctx', { p: Math.round(pct) }) }, t('ctx_short'),
-    h('span', { class: 'meter mini', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(pct)), 'aria-label': t('ctx_short') }, fill),
-    h('span', { class: 'nums', text: Math.round(pct) + '%' }));
+  return h('span', { class: mini ? 'meter mini' : 'meter', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100',
+    'aria-valuenow': String(Math.round(pct)), 'aria-label': label }, fill);
 }
 
 // changeNums: lines added in green, removed in red.
@@ -1807,7 +1893,7 @@ function claudeState(r) {
 // changes panel does.
 async function openChanges(r) {
   const body = h('div', {}, h('p', { class: 'muted small' }, h('span', { class: 'spin' }), ' ', t('ch_loading')));
-  openDialog(h('h2', { text: t('ch_title', { f: baseName(r.cwd) }) }), h('p', { class: 'muted small', text: t('ch_note') }), body,
+  openDialog(h('h2', { text: t('ch_title', { f: baseName(r.cwd) }) }), body,
     h('div', { class: 'foot' }, h('button', { class: 'btn', text: t('open_folder'), onclick: () => api('open', { what: 'folder', run_id: r.run_id }).catch(showError) }),
       h('button', { class: 'btn primary', text: t('close'), onclick: closeDialog })));
   let c;
@@ -2008,7 +2094,7 @@ function openStart(pre) {
     trustBox,
     h('label', { class: 'field' }, h('span', { text: t('start_account') }), account, ruleNote),
     h('div', { class: 'field' }, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: form.rc, onchange: (e) => { form.rc = e.target.checked; } }),
-      h('span', {}, h('b', { text: t('start_rc') }), h('div', { class: 'small muted', text: t('start_rc_hint') })))),
+      h('span', {}, h('b', { text: t('start_rc') })))),
     h('div', { class: 'field' }, h('span', { class: 'muted small', text: t('start_conv') }), modes, convBox, copyBox),
     err,
     h('div', { class: 'foot' }, h('button', { class: 'btn', text: t('cancel'), onclick: closeDialog }), start));
@@ -2111,7 +2197,7 @@ async function openImport() {
     more.replaceChildren(...(capped ? [h('p', { class: 'muted small mt6', text: t('import_more') })] : []));
   }
   draw();
-  openDialog(h('h2', { text: t('import_title') }), h('p', { class: 'muted small', text: t('import_sub') }),
+  openDialog(h('h2', { text: t('import_title') }),
     h('div', { class: 'field' }, search), list, more, hint,
     h('div', { class: 'foot' }, del, h('button', { class: 'btn', text: t('cancel'), onclick: closeDialog }), go));
   search.focus();
@@ -2294,13 +2380,23 @@ function delErr(e) {
 
 // ---- accounts ------------------------------------------------------------------------
 
+// accountTip is what the tip of an account's name says: its state's detail, and when its sign-in
+// was last checked.
+function accountTip(a) {
+  const checked = a.checked_at ? t('st_checked', { t: ago(a.checked_at) }) : t('st_not_checked');
+  return [a.detail, checked].filter(Boolean).join('\n');
+}
+
+// accountStatus is an account's state as a pill, only when it is something to see to: none for a
+// ready account, nor for one only turned off (its switch says so, and its row is dimmed).
 function accountStatus(a) {
   if (a.signing_in) return h('span', { class: 'pill info' }, h('span', { class: 'spin' }), ' ', t('st_signing'));
-  if (!a.enabled) return h('span', { class: 'pill off', text: a.disabled_as_duplicate ? t('st_dup') : t('st_off') });
-  const map = { ok: ['ok', t('st_ok')], limited: ['warn', t('st_limited', { t: a.retry_at ? clock(a.retry_at) : '' })],
+  if (!a.enabled) return a.disabled_as_duplicate ? h('span', { class: 'pill off', text: t('st_dup'), title: accountTip(a) }) : null;
+  if (a.status === 'ok') return null;
+  const map = { limited: ['warn', t('st_limited', { t: a.retry_at ? clock(a.retry_at) : '' })],
     needs_login: ['bad', t('st_needs_login')], signed_out: ['bad', t('st_signed_out')], blocked: ['bad', t('st_blocked')] };
   const [cls, label] = map[a.status] || ['off', a.status];
-  return h('span', { class: 'pill ' + cls, text: label, title: a.detail || '' });
+  return h('span', { class: 'pill ' + cls, text: label, title: accountTip(a) });
 }
 
 function viewAccounts(st) {
@@ -2312,7 +2408,7 @@ function viewAccounts(st) {
     api('usage/refresh', {}).catch(() => {});
   }
   const head = h('div', { class: 'card-head' },
-    h('div', {}, h('h2', { text: t('accounts_title') }), h('p', { class: 'muted small', text: t('accounts_sub') })),
+    h('h2', {}, t('accounts_title'), helpTip('accounts', ...t('acc_help'))),
     h('div', { class: 'actions' },
       st.accounts.length ? h('button', { class: 'btn', disabled: st.checking, onclick: checkLogins },
         st.checking ? h('span', { class: 'spin' }) : null, st.checking ? ' ' + t('checking') : t('check_logins')) : null,
@@ -2322,33 +2418,27 @@ function viewAccounts(st) {
       h('button', { class: 'btn primary', text: t('add_account'), onclick: () => openAdd() }))), loginsCard(st)];
   }
   const rows = st.accounts.map((a, i) => accountRow(st, a, i));
-  return [...signinCards(st), h('div', { class: 'card' }, head, h('div', {}, rows), st.accounts.length > 1 ? h('p', { class: 'muted small', text: t('order_hint') }) : null),
-    loginsCard(st)];
+  return [...signinCards(st), h('div', { class: 'card' }, head, h('div', {}, rows)), loginsCard(st)];
 }
 
 function accountRow(st, a, i) {
   const needsLogin = a.status === 'needs_login' || a.status === 'signed_out' || a.status === 'blocked' || a.disabled_as_duplicate;
-  const loginLine = a.status === 'ok' || a.status === 'limited'
-    ? `${t('kept')} · ${a.checked_at ? t('checked_at', { t: ago(a.checked_at) }) : t('not_checked')}`
-    : (a.checked_at ? t('checked_at', { t: ago(a.checked_at) }) : '');
   const toggle = h('label', { class: 'switch-wrap', title: t('enabled_label') }, h('span', { class: 'small muted', text: t('use_short') }),
     h('span', { class: 'switch' },
       h('input', { type: 'checkbox', checked: a.enabled, 'aria-label': t('enabled_label') + ' ' + a.id,
         onchange: (e) => accountCmd(e.target.checked ? 'enable' : 'disable', a.id) }), h('span')));
   const otherSignedIn = st.accounts.some((o) => o.id !== a.id && o.logged_in);
-  return h('div', { class: 'row' },
+  // The name, and a pill only for what needs seeing to; the rest is in tips. Which account the
+  // desktop app is on is the desktop sign-in card's.
+  return h('div', { class: 'row' + (a.enabled || a.signing_in ? '' : ' is-off') },
     h('div', { class: 'grow' },
-      h('div', { class: 'title' }, a.id, accountStatus(a), a.in_use ? h('span', { class: 'pill info', text: t('in_use'), title: t('in_use_hint') }) : null,
-        // Only a pill: switching the desktop app is on its own card, never beside a limit.
-        a.desktop_login === 'active' ? h('span', { class: 'pill info', text: t('dl_acct_pill') }) : null),
+      h('div', { class: 'title' }, h('span', { text: a.id, title: accountTip(a) }), accountStatus(a),
+        a.in_use ? h('span', { class: 'pill info', text: t('in_use'), title: t('in_use_hint') }) : null),
       h('div', { class: 'sub', text: [a.email, a.plan, a.org].filter(Boolean).join(' · ') || '—' }),
-      loginLine ? h('div', { class: 'sub', text: loginLine }) : null,
       usageBlock(a),
-      // The other organizations of its Claude account, where none of baton's accounts is signed in.
-      (a.other_orgs || []).length ? h('div', { class: 'other-orgs' },
-        h('div', { class: 'small', text: t('org_others', { n: a.other_orgs.length }) }),
-        orgsFirstCurrent(a.other_orgs).map(orgLine),
-        h('div', { class: 'small muted', text: t('org_others_hint') })) : null,
+      // The other organizations of its Claude account, where none of baton's accounts is signed in
+      // (the card's "?" says how to use their limits too): folded, as none is in use.
+      (a.other_orgs || []).length ? orgsBlock('a:' + a.id, a.other_orgs, () => false, t('org_others'), true) : null,
       a.status === 'blocked' && !a.disabled_as_duplicate ? h('div', { class: 'small', text: t('blocked_hint') }) : null,
       a.disabled_as_duplicate ? h('div', { class: 'small', text: t('dup_hint') }) : null),
     h('div', { class: 'actions' },
@@ -2364,28 +2454,57 @@ function accountRow(st, a, i) {
 
 // usageBlock shows the 5-hour and weekly limits of an account (or of one place, an account in
 // one organization) as last reported: by Claude Code to baton, or in the desktop app's own record,
-// which does not say when a window resets (only by when it surely has: latest).
+// which does not say when a window resets (shown only when Claude Code said it for the same
+// window). A plan with neither window says so, and so does a later answer without the usage.
 function usageBlock(a) {
   const u = a.usage;
   const checking = a.usage_checking ? h('span', { class: 'small muted' }, h('span', { class: 'spin' }), ' ', t('use_checking')) : null;
   if (!u) return checking ? h('div', { class: 'sub small' }, checking) : a.logged_in && a.enabled ? h('div', { class: 'sub small', text: t('use_unknown') }) : null;
   const one = (label, w) => {
     if (!w) return null;
-    const pct = Math.max(0, Math.min(100, w.used));
-    const fill = h('span', { class: 'fill ' + (pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : 'ok') });
-    fill.style.width = pct + '%'; // CSSOM: the page's CSP allows no inline style attributes
-    // A window not started yet has no reset time.
-    const reset = !w.resets_at || w.resets_at.startsWith('0001') ? ''
-      : t(w.latest ? 'use_resets_by' : 'use_resets', { t: clock(w.resets_at) });
+    const pct = usePct(w);
     return h('div', { class: 'usage-row' }, h('span', { class: 'usage-label', text: label }),
-      h('span', { class: 'meter', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(pct)), 'aria-label': label }, fill),
-      h('span', { class: 'usage-num', text: Math.round(pct) + '%' }),
-      h('span', { class: 'usage-reset', title: w.latest ? t('use_latest_tip') : '', text: reset }));
+      meterEl(pct, label), h('span', { class: 'usage-num', text: Math.round(pct) + '%' }),
+      h('span', { class: 'usage-reset', text: useReset(w) }));
   };
-  const asof = t(u.source === 'desktop' ? 'use_asof_app' : 'use_asof', { t: ago(u.updated) });
-  return h('div', { class: 'usage' }, one(t('use_5h'), u.five_hour), one(t('use_7d'), u.seven_day),
-    !u.five_hour && !u.seven_day ? h('div', { class: 'sub small', text: t('use_no_limits') }) : null,
-    h('div', { class: 'sub small' }, h('span', { text: asof }), checking ? ' · ' : null, checking));
+  // How old the numbers are is in the tip; a line under them only for what is off or going on.
+  const asOf = u.updated ? useAsOf(u) : null;
+  const unread = u.unread ? h('span', { class: 'warn-text', title: t('use_unread_tip'), text: t('use_unread', { t: ago(u.unread) }) }) : null;
+  const foot = [unread, checking].filter(Boolean);
+  return h('div', { class: 'usage', title: asOf }, one(t('use_5h'), u.five_hour), one(t('use_7d'), u.seven_day),
+    u.updated && !u.five_hour && !u.seven_day ? h('div', { class: 'sub small', title: asOf + '\n' + t('use_no_limits_tip'), text: t('use_no_limits') }) : null,
+    foot.length ? h('div', { class: 'sub small' }, foot.flatMap((x, i) => (i ? [' · ', x] : [x]))) : null);
+}
+
+function usePct(w) { return Math.max(0, Math.min(100, w.used)); }
+
+// useReset says when a window resets: "" for one not started yet, which has none, for one whose
+// reset the report does not say (latest), and once it has passed: the window then shows 0%
+// (usage.Current), and when the next one resets is not known until a new report.
+function useReset(w) {
+  if (w.latest || !w.resets_at || w.resets_at.startsWith('0001') || new Date(w.resets_at) <= Date.now()) return '';
+  return t('use_resets', { t: clock(w.resets_at) });
+}
+
+function useAsOf(u) { return t(u.source === 'desktop' ? 'use_asof_app' : 'use_asof', { t: ago(u.updated) }); }
+
+// usageInline is usageBlock in one line, for an organization in a list: each window's bar and
+// share, with how old the numbers are and when the windows reset in its tip.
+function usageInline(u) {
+  if (!u) return h('span', { class: 'org-use muted', text: t('org_no_usage') });
+  const wins = [[t('use_5h'), t('use_5h_short'), u.five_hour], [t('use_7d'), t('use_7d_short'), u.seven_day]].filter((x) => x[2]);
+  const unread = u.unread ? h('span', { class: 'warn-text', title: t('use_unread', { t: ago(u.unread) }) + '\n' + t('use_unread_tip'),
+    text: t('use_unread_short') }) : null;
+  if (!u.updated) return h('span', { class: 'org-use' }, unread);
+  const tip = [useAsOf(u), ...wins.map(([long, , w]) => long + ': ' + (useReset(w) || (w.latest ? t('use_reset_unknown') : '—')))].join('\n');
+  if (!wins.length) {
+    return h('span', { class: 'org-use' }, h('span', { class: 'muted', title: tip + '\n' + t('use_no_limits_tip'), text: t('use_no_limits') }), unread);
+  }
+  return h('span', { class: 'org-use' }, h('span', { class: 'use-parts', title: tip }, wins.map(([long, short, w]) => {
+    const pct = usePct(w);
+    return h('span', { class: 'use-part' }, h('span', { class: 'muted', text: short }), meterEl(pct, long, true),
+      h('span', { class: 'usage-num', text: Math.round(pct) + '%' }));
+  })), unread);
 }
 
 // orgsFirstCurrent is a list of organizations with the one the desktop app is on first.
@@ -2394,14 +2513,36 @@ function orgsFirstCurrent(list) { return list.slice().sort((x, y) => (y.current 
 // orgName names an organization: its name, else the start of its id.
 function orgName(o) { return o.name || t('org_unnamed', { id: (o.org || '').slice(0, 8) }); }
 
-// orgLine is one organization of a Claude account: its name, whether the desktop app is on it,
-// baton's accounts on it, and its usage (internal/desktop's places).
-function orgLine(o) {
-  return h('div', { class: 'org-line' },
-    h('div', { class: 'small org-name' }, h('span', { text: orgName(o) }),
-      o.current ? h('span', { class: 'pill ok', text: t('org_current'), title: t('org_current_tip') }) : null,
-      (o.baton || []).length ? h('span', { class: 'pill info', text: t('dl_baton', { a: o.baton.join(', ') }) }) : null),
-    o.usage ? usageBlock({ usage: o.usage, logged_in: true, enabled: true }) : h('div', { class: 'sub small', text: t('org_no_usage') }));
+// orgList is organizations of a Claude account, one line each: its name, a dot when the desktop
+// app is on it, and its usage in one line (internal/desktop's places). Why it shows by the start
+// of its id, that the app is on it, and baton's accounts on it are in the name's tip. The usage
+// lines up across the list.
+function orgList(list) {
+  return h('div', { class: 'org-list' }, list.map((o) => {
+    const tip = [o.name ? '' : t('org_noname_tip'), o.current ? t('org_current_tip') : '',
+      (o.baton || []).length ? t('dl_baton', { a: o.baton.join(', ') }) : ''].filter(Boolean).join('\n');
+    return h('div', { class: 'org-line' },
+      h('span', { class: 'org-name', title: tip || null },
+        o.current ? h('span', { class: 'org-dot', role: 'img', 'aria-label': t('org_current_tip') }) : null,
+        h('span', { text: orgName(o) })),
+      usageInline(o.usage));
+  }));
+}
+
+// orgsBlock is orgList with the organizations not in use under a button, folded at first: those
+// keep says are in use (the one the desktop app is on, those of baton's accounts) show, the one
+// the app is on first. other: the account's own organization shows elsewhere, so these are its
+// other ones even when none shows.
+function orgsBlock(key, list, keep, tip, other) {
+  const all = orgsFirstCurrent(list);
+  const shown = all.filter(keep), rest = all.filter((o) => !keep(o));
+  const open = !!S.ui.orgsOpen[key];
+  const lines = open ? shown.concat(rest) : shown;
+  return h('div', { class: 'orgs' },
+    lines.length ? orgList(lines) : null,
+    rest.length ? h('button', { class: 'btn ghost small-btn orgs-btn', 'aria-expanded': String(open), title: tip || null,
+      text: open ? t('org_hide') : t(shown.length || other ? 'org_more' : 'org_all', { n: rest.length }),
+      onclick: () => { S.ui.orgsOpen[key] = !open; render(); } }) : null);
 }
 
 // retryEmail is the address a new sign-in of a pre-fills: its own, but not
@@ -2456,7 +2597,7 @@ function openAdd(prefill) {
     finally { go.disabled = false; }
   } });
   openDialog(h('h2', { text: prefill && prefill.login ? t('login_again') + ': ' + prefill.name : t('add_title') }),
-    h('label', { class: 'field' }, h('span', { text: t('add_email') }), email, h('div', { class: 'small muted', text: t('add_email_hint') })),
+    h('label', { class: 'field' }, h('span', { text: t('add_email') }), email),
     prefill && prefill.login ? null : h('label', { class: 'field' }, h('span', { text: t('add_name') }), name, h('div', { class: 'small muted', text: t('add_name_hint') })),
     h('label', { class: 'check' }, priv, h('span', { text: t('add_private') })),
     h('p', { class: 'small', text: t('add_how') }),
@@ -2617,11 +2758,13 @@ function loginsCard(st) {
   else if (!v.logins.length && !unnamed.length) body = h('p', { class: 'muted', text: t('dl_none') });
   else body = h('div', {}, v.logins.map((g) => loginRow(dl, g, busy)), unnamed.map((u) => unnamedRow(u, busy)));
   const open = h('input', { type: 'checkbox', checked: S.ui.dlOpen !== false, onchange: (e) => { S.ui.dlOpen = e.target.checked; } });
+  // What switching does, and not to log out of the app, are in the title's "?" (the notice
+  // accepted to turn it on says so too, as adding an account does).
   return h('div', { class: 'card dl-card' },
-    h('div', { class: 'card-head' }, h('div', {},
-      h('h3', { class: 'dl-head' }, h('span', { text: t('dl_title') }),
-        h('span', { class: 'pill ' + (dl.running ? 'warn' : 'ok'), text: t(dl.running ? 'dl_pill_running' : 'dl_pill_quit'), title: dl.running ? t('dl_running') : '' })),
-      h('p', { class: 'muted small', text: t('dl_sub') }))),
+    h('div', { class: 'card-head' },
+      // Whether the app runs is said when it matters: in the switch button's tip, and by the
+      // question a switch asks first.
+      h('h3', { class: 'dl-head' }, h('span', { text: t('dl_title') }), helpTip('dl', t('dl_help_switch'), helpNote('dl_no_logout')))),
     dl.problem ? h('div', { class: 'tip warn-tip', text: loginErr({ code: dl.problem, details: dl.problem_detail }) }) : null,
     busy ? h('p', { class: 'small' }, h('span', { class: 'spin' }), ' ', t('dl_switching')) : null,
     copiesTip(dl),
@@ -2632,34 +2775,35 @@ function loginsCard(st) {
         h('button', { class: 'btn', text: t('dl_new'), disabled: busy || !v || !!dl.problem, title: dl.running ? t('dl_running') : '',
           onclick: () => openLoginsAdd(v, dl.running) }),
         h('button', { class: 'btn ghost danger', text: t('dl_forget_all'), disabled: busy || !left, onclick: () => openForgetAll(dl) })),
-      h('label', { class: 'check' }, open, h('span', { text: t('dl_open_after') })),
-      h('div', { class: 'tip warn-tip small', text: t('dl_no_logout') })));
+      h('label', { class: 'check' }, open, h('span', { text: t('dl_open_after') }))));
 }
 
 // loginRow is one account the desktop app was signed in to. Switching to it needs a
 // whole kept sign-in; the button says why not otherwise. While the app runs, it asks first.
 function loginRow(dl, g, busy) {
-  const why = g.active ? t('dl_use_now') : !g.kept ? t('dl_use_not_kept')
+  const why = !g.kept ? t('dl_use_not_kept')
     : g.damaged ? t('err_dl_damaged') : dl.problem ? loginErr({ code: dl.problem, details: dl.problem_detail }) : '';
   const baton = g.baton || [];
   // A sign-in is to an account: the app switches between its organizations, each listed with its
-  // usage, the one it is on first.
-  const orgs = orgsFirstCurrent(((S.dl.view && S.dl.view.orgs) || {})[g.account] || []);
+  // usage, the one it is on first; those neither the app nor baton's accounts use are folded.
+  // A pill only for a sign-in not kept whole; baton's accounts on it and when it was kept are in
+  // its name's tip.
+  const orgs = ((S.dl.view && S.dl.view.orgs) || {})[g.account] || [];
   const who = g.email || '';
+  const tip = [baton.length ? t('dl_baton', { a: baton.join(', ') }) : t('dl_not_baton'),
+    g.kept && !g.damaged && g.kept_at ? t('dl_kept', { t: ago(g.kept_at) }) : ''].filter(Boolean).join('\n');
   return h('div', { class: 'row dl' },
     h('div', { class: 'grow' },
-      h('div', { class: 'title' }, h('span', { text: g.label }),
-        g.active ? h('span', { class: 'pill ok', text: t('dl_now') }) : null,
-        baton.length ? h('span', { class: 'pill info', text: t('dl_baton', { a: baton.join(', ') }) }) : h('span', { class: 'pill off', text: t('dl_not_baton') }),
+      h('div', { class: 'title' }, h('span', { text: g.label, title: tip }),
         !g.kept ? h('span', { class: 'pill warn', text: t('dl_not_kept_pill'), title: t('dl_not_kept') })
-          : g.damaged ? h('span', { class: 'pill bad', text: t('dl_damaged_pill'), title: t('err_dl_damaged') })
-            : h('span', { class: 'pill off', text: t('dl_kept', { t: g.kept_at ? ago(g.kept_at) : '' }) })),
+          : g.damaged ? h('span', { class: 'pill bad', text: t('dl_damaged_pill'), title: t('err_dl_damaged') }) : null),
       who ? h('div', { class: 'sub', text: who }) : null,
-      !g.kept ? h('div', { class: 'sub', text: t('dl_not_kept') }) : null,
-      orgs.length ? h('div', { class: 'dl-orgs' }, orgs.map(orgLine)) : null),
+      orgs.length ? orgsBlock('d:' + g.account, orgs, (o) => o.current || (o.baton || []).length > 0) : null),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn primary', text: t('dl_use'), disabled: busy || !!why, title: why || (dl.running ? t('dl_running') : ''),
-        onclick: () => (dl.running ? openQuitSwitch(g) : switchLogin(g)) }),
+      // The one the app is on says so where the others' switch button is.
+      g.active ? h('span', { class: 'small muted dl-now', text: t('dl_now') })
+        : h('button', { class: 'btn primary', text: t('dl_use'), disabled: busy || !!why, title: why || (dl.running ? t('dl_running') : ''),
+          onclick: () => (dl.running ? openQuitSwitch(g) : switchLogin(g)) }),
       g.kept ? h('button', { class: 'btn ghost', text: t('dl_rename'), disabled: busy, onclick: () => openLoginRename(g) }) : null,
       g.kept ? h('button', { class: 'btn ghost danger', text: t('dl_forget'), disabled: busy, onclick: () => openLoginForget(g) }) : null));
 }
@@ -2668,10 +2812,10 @@ function loginRow(dl, g, busy) {
 // switched to, kept only until the user deletes it.
 function unnamedRow(u, busy) {
   return h('div', { class: 'row dl' },
-    h('div', { class: 'grow' }, h('div', { class: 'title' }, h('span', { text: t('dl_unnamed') })),
+    h('div', { class: 'grow' }, h('div', { class: 'title' }, h('span', { text: t('dl_unnamed'), title: t('dl_unnamed_tip') })),
       h('div', { class: 'sub', text: u.kept_at ? t('dl_unnamed_kept', { t: ago(u.kept_at) }) : u.name })),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn ghost danger', text: t('dl_forget'), disabled: busy, onclick: () => confirmLogins(t('dl_unnamed_title'), [t('dl_unnamed_body')],
+      h('button', { class: 'btn ghost danger', text: t('dl_unnamed_go'), disabled: busy, onclick: () => confirmLogins(t('dl_unnamed_title'), [t('dl_unnamed_body')],
         t('dl_unnamed_go'), async () => { await loginsAct('drop', { account: u.name }); return t('dl_unnamed_gone'); }) })));
 }
 
@@ -2799,7 +2943,7 @@ function openLoginRename(g) {
     placeholder: baseLabel(g), onkeydown: (e) => { if (e.key === 'Enter') save(); } });
   const go = h('button', { class: 'btn primary', text: t('dl_rename_go'), onclick: save });
   openDialog(h('h2', { text: t('dl_rename_title', { a: g.label }) }),
-    h('label', { class: 'field' }, h('span', { text: t('dl_rename_label') }), input, h('div', { class: 'small muted', text: t('dl_rename_hint') })),
+    h('label', { class: 'field' }, h('span', { text: t('dl_rename_label') }), input),
     err, h('div', { class: 'foot' }, h('button', { class: 'btn', text: t('cancel'), onclick: closeDialog }), go));
   input.focus();
 }
@@ -2871,7 +3015,6 @@ function showAllSetting(st) {
   return [
     h('label', { class: 'check mt14' }, h('input', { type: 'checkbox', checked: on, onchange: (e) => setShowAll(e.target, !on) }),
       h('span', { text: t('dk_all_set') })),
-    h('p', { class: 'small muted', text: t('dk_all_set_hint') }),
   ];
 }
 
@@ -2904,8 +3047,8 @@ function loginsSetting(st) {
     if (on) openLoginsOff(st); else turnLoginsOn(st);
   } });
   return [
-    h('label', { class: 'check mt14' + (blocked ? ' off' : '') }, box, h('span', { text: t('dl_set') })),
-    h('p', { class: 'small muted', text: on ? t('dl_set_hint') + ' ' + t('dl_set_where') : t('dl_set_hint') }),
+    h('label', { class: 'check mt14' + (blocked ? ' off' : '') }, box,
+      h('span', { text: t('dl_set') })),
     blocked ? h('p', { class: 'small warn-text', text: loginErr({ code: dl.problem, details: dl.problem_detail }) }) : null,
     !on && left ? h('div', { class: 'tip' }, h('span', { text: dlKept(dl, 'dl_leftover', 'dl_leftover_unnamed', 'dl_leftover_unnamed_too') + ' ' }),
       h('button', { class: 'btn small-btn danger', text: t('dl_leftover_go'), onclick: () => openForgetAll(dl) })) : null,
@@ -2985,6 +3128,13 @@ function openNotice(after, mode) {
     h('div', { class: 'foot' }, h('button', { class: 'btn', text: t('cancel'), onclick: closeDialog }), save));
 }
 
+// appIntro is all one needs to know to use baton: what it is in one sentence, and the two steps.
+// The welcome and the Help tab say it the same way.
+function appIntro(title) {
+  return [h('h2', { text: title }), h('p', { class: 'app-def', text: t('app_def') }),
+    h('ol', { class: 'steps' }, t('app_steps').map((p) => h('li', { text: p })))];
+}
+
 function maybeOnboard() {
   const st = S.state;
   if (S.onboardingShown || document.getElementById('dialog').open) return;
@@ -2992,7 +3142,7 @@ function maybeOnboard() {
   S.onboardingShown = true;
   let step = 0;
   const steps = [
-    () => [h('h2', { text: t('ob_welcome_title') }), h('ul', { class: 'steps' }, t('ob_welcome_points').map((p) => h('li', { text: p })))],
+    () => appIntro(t('ob_welcome_title')),
     () => {
       const s = S.state, c = s.claude;
       let msg = t('ob_claude_wait');
@@ -3085,10 +3235,9 @@ function claudePicker(st) {
   };
   out.push(row({ selected: sel === 'other', title: t('cc_other'), pick: () => { S.ui.claudeOther = true; render(); } }),
     sel === 'other' ? h('div', { class: 'inline choice-sub' }, input, h('button', { class: 'btn', text: t('apply'), onclick: apply })) : null);
-  return [h('h3', { id: 'claude-pick', text: t('set_claude_which'), class: 'mt14' }),
+  return [h('h3', { id: 'claude-pick', class: 'mt14', text: t('set_claude_which') }),
     c.found && c.fallback ? h('div', { class: 'hint mb8', text: claudeFallbackText(c) }) : null,
-    ...out,
-    h('p', { class: 'small muted', text: t('cc_note') + ' ' + t('claude_which_note') })];
+    ...out];
 }
 
 function viewSettings(st) {
@@ -3129,7 +3278,7 @@ function viewSettings(st) {
       h('span', { text: t('set_rc') })),
     claudePicker(st)));
   const rules = h('div', { class: 'card' },
-    h('div', { class: 'card-head' }, h('div', {}, h('h3', { text: t('set_rules') }), h('p', { class: 'small muted', text: t('set_rules_hint') })),
+    h('div', { class: 'card-head' }, h('h3', {}, t('set_rules'), helpTip('rules', t('set_rules_hint'))),
       h('button', { class: 'btn', text: t('rule_add'), disabled: !st.accounts.length, onclick: () => openRule(st) })),
     st.rules.length ? h('div', {}, st.rules.map((r) => h('div', { class: 'row' },
       h('div', { class: 'grow' }, h('div', { class: 'title mono', text: r.folder }),
@@ -3141,16 +3290,14 @@ function viewSettings(st) {
         } })))))
       : h('p', { class: 'muted', text: t('rules_none') }));
   return [h('div', { class: 'card' }, h('h2', { text: t('settings_title') }),
-    h('h3', { text: t('set_mode'), class: 'mt12' }), h('p', { class: 'small muted', text: t('set_mode_hint') }), modes,
+    h('h3', { class: 'mt12', text: t('set_mode') }), modes,
     h('h3', { text: t('set_exhausted'), class: 'mt16' }), exhausted,
-    h('h3', { text: t('set_notify'), class: 'mt16' }), h('p', { class: 'small muted', text: t('set_notify_hint') }), notifyChoices,
+    h('h3', { class: 'mt16', text: t('set_notify') }), notifyChoices,
     h('div', { class: 'actions start mt6' }, testNotify),
     h('label', { class: 'check mt14' }, h('input', { type: 'checkbox', checked: c.keep_awake, onchange: (e) => setConfig('keep_awake', e.target.checked) }),
       h('span', { text: t('set_awake') })),
-    h('p', { class: 'small muted', text: t('set_awake_hint') }),
     h('label', { class: 'check mt14' }, h('input', { type: 'checkbox', checked: c.office, onchange: (e) => setConfig('office', e.target.checked) }),
       h('span', { text: t('office_set') })),
-    h('p', { class: 'small muted', text: t('office_set_hint') }),
     showAllSetting(st),
     loginsSetting(st),
     h('div', { class: 'mt16' }, advanced)), rules];
@@ -3182,7 +3329,6 @@ function openRule(st, rule) {
         try { const r = await api('folder/pick', {}); if (!r.cancelled) { form.folder = r.path; folderInput.value = r.path; } } catch (x) { showError(x); }
       } }))),
     h('div', { class: 'field' }, h('span', { text: t('rule_accounts') }), ...boxes),
-    h('p', { class: 'small muted', text: t('rule_note') }),
     err,
     h('div', { class: 'foot' }, h('button', { class: 'btn', text: t('cancel'), onclick: closeDialog }), save));
 }
@@ -3197,7 +3343,7 @@ function viewHelp(st) {
     finally { S.ui.doctorRunning = false; render(); }
   } }, S.ui.doctorRunning ? h('span', { class: 'spin' }) : null, S.ui.doctorRunning ? ' ' + t('diag_running') : t('diag_run'));
   return [
-    h('div', { class: 'card' }, h('h2', { text: t('help_title') }), h('ul', { class: 'steps' }, t('help_points').map((p) => h('li', { text: p })))),
+    h('div', { class: 'card' }, ...appIntro(t('help_title')), h('ul', { class: 'small muted tips' }, t('help_points').map((p) => h('li', { text: p })))),
     h('div', { class: 'card' }, h('h3', { text: t('notice_short') }), noticeBlock()),
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h3', { text: t('diag_title') }), h('div', { class: 'actions start' }, run,

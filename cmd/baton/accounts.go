@@ -428,34 +428,48 @@ func planUsageText(dir string, accts []accounts.Account, a accounts.Account, app
 }
 
 // usageWords is a report of usage as of now, e.g. "5h 34%, week 12% (5 min
-// ago)". A window that resets at an hour not reported (the desktop app's
-// record) counts as reset once it has surely reset (usage.Window.Latest).
+// ago)", and "no 5-hour or weekly limit" for a plan with neither. A window
+// that resets at an hour not reported (the desktop app's record) counts as
+// reset once it has surely reset (usage.Window.Latest). A later time Claude
+// Code did not get the usage follows ("not got from Anthropic 2 min ago").
 func usageWords(u usage.Usage) string {
 	u = u.Current(time.Now())
-	var parts []string
-	if w := u.FiveHour; w != nil {
-		parts = append(parts, fmt.Sprintf("5h %d%%", int(math.Round(w.Used))))
+	var out []string
+	if u.Reported() {
+		var parts []string
+		if w := u.FiveHour; w != nil {
+			parts = append(parts, fmt.Sprintf("5h %d%%", int(math.Round(w.Used))))
+		}
+		if w := u.SevenDay; w != nil {
+			parts = append(parts, fmt.Sprintf("week %d%%", int(math.Round(w.Used))))
+		}
+		if len(parts) == 0 {
+			parts = append(parts, "no 5-hour or weekly limit")
+		}
+		when := agoWords(u.Updated)
+		if u.Source == usage.SourceDesktop {
+			when = "desktop app, " + when
+		}
+		out = append(out, strings.Join(parts, ", ")+" ("+when+")")
 	}
-	if w := u.SevenDay; w != nil {
-		parts = append(parts, fmt.Sprintf("week %d%%", int(math.Round(w.Used))))
+	if !u.Unread.IsZero() {
+		out = append(out, "not got from Anthropic "+agoWords(u.Unread))
 	}
-	if len(parts) == 0 {
-		parts = append(parts, "no plan limits reported")
-	}
-	ago := time.Since(u.Updated).Round(time.Minute)
-	when := "just now"
+	return strings.Join(out, "; ")
+}
+
+// agoWords is how long ago t was, e.g. "5 min ago".
+func agoWords(t time.Time) string {
+	ago := time.Since(t).Round(time.Minute)
 	switch {
 	case ago >= 48*time.Hour:
-		when = fmt.Sprintf("%d days ago", int(ago.Hours()/24))
+		return fmt.Sprintf("%d days ago", int(ago.Hours()/24))
 	case ago >= time.Hour:
-		when = fmt.Sprintf("%d h ago", int(ago.Hours()))
+		return fmt.Sprintf("%d h ago", int(ago.Hours()))
 	case ago >= time.Minute:
-		when = fmt.Sprintf("%d min ago", int(ago.Minutes()))
+		return fmt.Sprintf("%d min ago", int(ago.Minutes()))
 	}
-	if u.Source == usage.SourceDesktop {
-		when = "desktop app, " + when
-	}
-	return strings.Join(parts, ", ") + " (" + when + ")"
+	return "just now"
 }
 
 func cmdSetEnabled(args []string, enabled bool) error {

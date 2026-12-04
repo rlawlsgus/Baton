@@ -39,9 +39,13 @@ import (
 //  3. A place's usage is its newest report: what Claude Code reported to
 //     baton for a baton account on it, or the app's record (PlaceUsage).
 //     The app records only an organization, so a record is a place's when
-//     exactly one account the app keeps a list for is in that organization;
-//     it does not say when a window resets, so one resets at the latest a
-//     window's length after the record (usage.Window.Latest).
+//     exactly one account the app keeps a list for is in that organization.
+//     It does not say when a window resets: one resets when a report of
+//     Claude Code's from before the record says, if that is after the
+//     record (usage.Usage.ResetsFrom), and is otherwise not known; it has
+//     surely reset a window's length after the record (usage.Window.Latest).
+//     When Claude Code did not get a baton account's usage after the newest
+//     report, the place's usage says when (usage.Usage.Unread).
 //  4. An organization's name is what the user's own Claude Code, baton's
 //     accounts, or the sign-ins baton keeps (in that order) call that
 //     organization (orgName).
@@ -204,14 +208,31 @@ func (d *Desk) AppUsage() map[string]usage.Usage {
 
 // PlaceUsage is the usage of place key (rule 3): the newest of what Claude
 // Code reported to baton for each of accts on it (kept in dir) and the
-// desktop app's record of it (app, from AppUsage).
+// desktop app's record of it (app, from AppUsage), with the reset times
+// Claude Code's reports know, and the last time after it that Claude Code
+// did not get the usage.
 func PlaceUsage(dir string, accts []accounts.Account, key string, app map[string]usage.Usage) (usage.Usage, bool) {
 	r, ok := app[key]
+	var own []usage.Usage
+	var unread time.Time
 	for _, a := range accts {
 		if k, why, _ := accountPlace(a); why == "" && k == key {
 			u, found := usage.Load(dir, a.ID)
-			r, ok = usage.Newest(r, ok, u, found)
+			if !found {
+				continue
+			}
+			if u.Unread.After(unread) {
+				unread = u.Unread
+			}
+			if u.Unread = (time.Time{}); u.Reported() {
+				own = append(own, u)
+				r, ok = usage.Newest(r, ok, u, true)
+			}
 		}
+	}
+	r = r.ResetsFrom(own...)
+	if unread.After(r.Updated) {
+		r.Unread, ok = unread, true
 	}
 	return r, ok
 }

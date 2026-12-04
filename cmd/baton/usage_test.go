@@ -13,9 +13,10 @@ import (
 // `baton doctor` (also the window's "Check sign-ins") asks each signed-in
 // subscription's Claude Code for its plan usage: no prompt, hooks and MCP
 // servers off, nothing saved as a session, in the profile's own folder and
-// out of its session list. `baton list` shows what it said. A signed-out
-// account is not asked, and a Claude Code that does not know the request
-// changes nothing.
+// out of its session list. `baton list` shows what it said: also a plan
+// with neither window, and when Claude Code did not get the usage, with the
+// last report. A signed-out account is not asked, and a Claude Code that
+// does not know the request changes nothing.
 func TestDoctorAsksForUsage(t *testing.T) {
 	c := newCLI(t)
 	for _, name := range []string{"personal", "work"} {
@@ -59,6 +60,10 @@ func TestDoctorAsksForUsage(t *testing.T) {
 
 	// Signed out: not asked. A Claude Code that does not know get_usage:
 	// said so, and what was known stays.
+	workAuth, err := os.ReadFile(filepath.Join(work, "fake-auth.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Remove(filepath.Join(work, "fake-auth.json")); err != nil { // its sign-in ended
 		t.Fatal(err)
 	}
@@ -69,6 +74,28 @@ func TestDoctorAsksForUsage(t *testing.T) {
 	}
 	if out, _ := c.run(nil, "list"); !strings.Contains(out, "5h 34%, week 12%") {
 		t.Fatalf("accounts after a failed check:\n%s", out)
+	}
+
+	// Anthropic does not give the usage (an organization whose plan has
+	// ended): said so, and kept with the last report. A plan with neither
+	// window: said so.
+	if err := os.WriteFile(filepath.Join(personal, "fake-usage.json"), []byte(`null`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(work, "fake-auth.json"), workAuth, 0o600); err != nil { // signed in again
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(work, "fake-usage.json"), []byte(`{"five_hour":null,"seven_day":null}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, _ = c.run(nil, "doctor")
+	if !strings.Contains(out, "account personal     usage not reported: Claude Code did not get this account's plan usage from Anthropic") ||
+		!strings.Contains(out, "account work         usage: no 5-hour or weekly limit (just now)") {
+		t.Fatalf("doctor, no usage got and a plan with no windows:\n%s", out)
+	}
+	if out, _ := c.run(nil, "list"); !strings.Contains(out, "5h 34%, week 12% (just now); not got from Anthropic just now") ||
+		!strings.Contains(out, "no 5-hour or weekly limit (just now)") {
+		t.Fatalf("accounts after none was got:\n%s", out)
 	}
 }
 

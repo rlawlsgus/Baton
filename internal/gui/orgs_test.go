@@ -23,7 +23,7 @@ func TestOrgsOnTheAccountsTab(t *testing.T) {
 		acct = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 		orgE = "e0000000-0000-4000-8000-00000000000e" // baton's account is signed in here
 		orgN = "10000000-0000-4000-8000-000000000001" // the app is on this one now
-		org3 = "c0000000-0000-4000-8000-00000000000c" // no plan limits reported
+		org3 = "c0000000-0000-4000-8000-00000000000c" // a plan with no 5-hour or weekly limit (Free)
 	)
 	r := newRig(t)
 	data := filepath.Join(t.TempDir(), "Claude-Data", "claude_test")
@@ -72,8 +72,10 @@ func TestOrgsOnTheAccountsTab(t *testing.T) {
 		t.Fatalf("state: %v %s", err, body)
 	}
 	a := st.Accounts[0]
+	// The app's weekly window resets when Claude Code's earlier report said
+	// (after the record): the same window. Its 5 hours: not known.
 	if u := a.Usage; u == nil || u.Source != usage.SourceDesktop || u.FiveHour == nil || u.FiveHour.Used != 54 || !u.FiveHour.Latest ||
-		u.SevenDay.Used != 49 {
+		u.SevenDay.Used != 49 || u.SevenDay.Latest || !u.SevenDay.ResetsAt.Equal(now.Add(time.Hour).UTC()) {
 		t.Fatalf("jh's usage: %+v", u)
 	}
 	others := map[string]orgView{}

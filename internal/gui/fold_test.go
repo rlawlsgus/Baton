@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -57,6 +58,21 @@ func TestFoldParts(t *testing.T) {
 	// Nothing joins: the list as it was.
 	if rows := foldParts(list[2:3], nil); len(rows) != 1 || len(rows[0].Earlier) != 0 {
 		t.Fatalf("alone: %v", view(rows))
+	}
+}
+
+// With no conversation on this PC the folded list is [], never null: the
+// window reads null as not read yet and asked again at once, over and over,
+// redrawing the Sessions tab on every answer (0.14.0 to 0.15.0).
+func TestConversationsFoldedEmpty(t *testing.T) {
+	r := newRig(t)
+	r.login()
+	t.Setenv("BATON_DESKTOP_DATA", filepath.Join(t.TempDir(), "Claude-Data", "claude_test"))
+	for _, q := range []string{"all=1&fold=1&max=1000", "all=1&max=1000"} {
+		code, body := r.do("GET", "/api/conversations?"+q, "", nil)
+		if code != 200 || strings.TrimSpace(body) != "[]" {
+			t.Fatalf("%s: %d %q, want []", q, code, body)
+		}
 	}
 }
 

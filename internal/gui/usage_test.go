@@ -173,3 +173,68 @@ func TestUsageChecks(t *testing.T) {
 		t.Fatalf("after a quiet file: asked %v", a)
 	}
 }
+
+// An answer without the usage (Anthropic did not give it: an organization
+// whose plan has ended) counts as a check: the account is not asked again
+// for usageStale, not every minute, and the state says when.
+func TestUsageNotGotIsNotAskedEveryMinute(t *testing.T) {
+	r := newRig(t)
+	reg := accounts.Registry{Accounts: []accounts.Account{{ID: "team", ProfileDir: filepath.Join(r.paths.Root, "profiles", "team"),
+		Enabled: true, LoggedIn: true, AuthMethod: "claude.ai", AccountUUID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+		OrgID: "a0000000-0000-4000-8000-00000000000a"}}}
+	if err := accounts.Save(r.paths.Accounts(), reg); err != nil {
+		t.Fatal(err)
+	}
+	r.srv.mu.Lock()
+	r.srv.claude, r.srv.claudeAt = ClaudeInfo{Found: true, Path: `C:\stand-in\claude.exe`, Version: "2.1.334"}, time.Now()
+	r.srv.mu.Unlock()
+	var mu sync.Mutex
+	asked := 0
+	r.srv.opt.AskUsage = func(exe, profileDir, dir, account string) (usage.Usage, error) {
+		mu.Lock()
+		asked++
+		mu.Unlock()
+		if err := usage.SaveUnread(dir, account, time.Now()); err != nil {
+			t.Error(err)
+		}
+		return usage.Usage{}, usage.ErrUnread
+	}
+	count := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return asked
+	}
+	r.login()
+	t.Cleanup(r.srv.waitBackground)
+	refresh := func() {
+		r.srv.mu.Lock()
+		r.srv.asks.asked = nil // as if a minute (usageGap) went by
+		r.srv.mu.Unlock()
+		r.do("POST", "/api/usage/refresh", `{}`, nil)
+		r.srv.waitBackground()
+	}
+	refresh()
+	refresh()
+	if n := count(); n != 1 {
+		t.Fatalf("asked %d times, want once within usageStale", n)
+	}
+	var st struct {
+		Accounts []struct {
+			Usage *usage.Usage `json:"usage"`
+		} `json:"accounts"`
+	}
+	_, body := r.do("GET", "/api/state", "", nil)
+	if err := json.Unmarshal([]byte(body), &st); err != nil || len(st.Accounts) != 1 {
+		t.Fatalf("state: %v %s", err, body)
+	}
+	if u := st.Accounts[0].Usage; u == nil || u.Reported() || u.Unread.IsZero() || time.Since(u.Unread) > time.Minute {
+		t.Fatalf("usage in the state: %+v", u)
+	}
+	if err := usage.SaveUnread(r.paths.UsageDir(), "team", time.Now().Add(-usageStale-time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	refresh()
+	if n := count(); n != 2 {
+		t.Fatalf("asked %d times, want again after usageStale", n)
+	}
+}

@@ -164,8 +164,11 @@ func sdk(cfg, state string, args []string) {
 					_ = json.Unmarshal(data, &limits)
 				}
 			}
+			// Signed in: plan limits apply, so rate_limits is null only when
+			// fake-usage.json says null (Anthropic did not give the usage).
+			_, err := os.Stat(state)
 			answer["response"] = map[string]any{"session": map[string]any{"total_cost_usd": 0}, "subscription_type": "max",
-				"rate_limits_available": limits != nil, "rate_limits": limits, "behaviors": nil}
+				"rate_limits_available": err == nil, "rate_limits": limits, "behaviors": nil}
 		}
 		out, _ := json.Marshal(map[string]any{"type": "control_response", "response": answer})
 		fmt.Println(string(out))
