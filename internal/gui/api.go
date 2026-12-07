@@ -16,6 +16,7 @@ import (
 	"baton/internal/claude"
 	"baton/internal/config"
 	"baton/internal/desktop"
+	"baton/internal/ledger"
 	"baton/internal/run"
 	"baton/internal/share"
 	"baton/internal/update"
@@ -206,6 +207,18 @@ func (s *Server) apiAddOrLogin(kind string) http.HandlerFunc {
 		}
 		if req.Email != "" {
 			args = append(args, "--email", req.Email)
+		}
+		if kind == "login" && claude.BusyProfile(existing.ProfileDir) {
+			// Claude Code runs on it: baton's sessions make way, and the
+			// sign-in opens once nothing uses it (signin.go).
+			st, _ := ledger.Load(s.opt.Paths.State())
+			if !needsSignIn(*existing, st.StatusOf(existing.ID)) {
+				fail(w, http.StatusConflict, "in_use", "a running session uses this account", "")
+				return
+			}
+			s.signInWhenFree(req.Name, existing.ProfileDir, args, resultFile)
+			writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
+			return
 		}
 		if err := s.consoleJob(kind, req.Name, s.opt.Paths.Root, args, resultFile); err != nil {
 			fail(w, http.StatusInternalServerError, "spawn", err.Error(), "")
@@ -1285,6 +1298,9 @@ func (s *Server) anyJobRunning() bool {
 func (s *Server) anySigningIn() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if len(s.signPreps) > 0 {
+		return true // one waits to open (signin.go)
+	}
 	for _, j := range s.jobs {
 		if j.running() && (j.kind == "add" || j.kind == "login") {
 			return true

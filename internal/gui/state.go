@@ -35,8 +35,11 @@ type accountView struct {
 	Status              string     `json:"status"` // ok | limited | needs_login | blocked | signed_out
 	RetryAt             *time.Time `json:"retry_at,omitempty"`
 	Detail              string     `json:"detail,omitempty"`
-	SigningIn           bool       `json:"signing_in"` // a sign-in window from this GUI is open for it
-	InUse               bool       `json:"in_use"`     // a claude runs on this profile now
+	SigningIn           bool       `json:"signing_in"` // a sign-in window from this GUI is open for it, or waits to open
+	// SignInHeld: the sign-in waits for a Claude Code baton did not start
+	// to stop using the account (signin.go): the user closes it.
+	SignInHeld bool `json:"signin_held,omitempty"`
+	InUse      bool `json:"in_use"` // a claude runs on this profile now
 	// Usage: the 5-hour and weekly limits as Claude Code last reported them
 	// for this account (a baton session's status line, or the window's
 	// check: nil until one has). UsageChecking: the window asks for them now.
@@ -254,6 +257,10 @@ func (s *Server) state() stateView {
 			signingIn[j.target] = true
 		}
 	}
+	signHeld := map[string]bool{}
+	for name, p := range s.signPreps {
+		signingIn[name], signHeld[name] = true, p.held
+	}
 	v.Checking = s.checking
 	s.mu.Unlock()
 
@@ -263,7 +270,7 @@ func (s *Server) state() stateView {
 		ls := st.StatusOf(a.ID)
 		av := accountView{ID: a.ID, Enabled: a.Enabled, DisabledAsDuplicate: a.DisabledAsDuplicate, LoggedIn: a.LoggedIn,
 			Email: a.Email, Plan: a.Subscription, Org: a.OrgName, AuthMethod: a.AuthMethod, Priority: a.Priority,
-			Detail: ls.Detail, SigningIn: signingIn[a.ID], InUse: claude.BusyProfile(a.ProfileDir)}
+			Detail: ls.Detail, SigningIn: signingIn[a.ID], SignInHeld: signHeld[a.ID], InUse: claude.BusyProfile(a.ProfileDir)}
 		if u, ok := desktop.AccountUsage(p.UsageDir(), reg.Accounts, a, orgs.app); ok {
 			cur := u.Current(now)
 			av.Usage = &cur

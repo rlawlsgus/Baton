@@ -30,6 +30,7 @@ func JournalPath(dir string) string  { return filepath.Join(dir, "run.json") }
 func StatusPath(dir string) string   { return filepath.Join(dir, "status.json") }
 func ControlPath(dir string) string  { return filepath.Join(dir, "switch.json") }
 func StopPath(dir string) string     { return filepath.Join(dir, "stop.json") }
+func SignInPath(dir string) string   { return filepath.Join(dir, "signin.json") }
 
 // NewID returns a sortable run id: UTC time plus random suffix.
 func NewID(now time.Time) string {
@@ -279,6 +280,29 @@ func TakeStop(dir string) bool {
 	}
 	_ = os.Remove(StopPath(dir))
 	return true
+}
+
+// RequestSignIn asks the run to make way for a new sign-in of account: its
+// claude stops after the turn it is in, and the session goes on on that
+// account once it can be used again (the window asks it before signing in).
+func RequestSignIn(dir, account string) error {
+	return fsx.WriteJSONAtomic(SignInPath(dir), SwitchRequest{Target: account, At: time.Now()})
+}
+
+// TakeSignIn returns and clears a pending sign-in request: the account it
+// is for ("" when there is none, or it cannot be read).
+func TakeSignIn(dir string) string {
+	p := SignInPath(dir)
+	var req SwitchRequest
+	err := fsx.ReadJSON(p, &req)
+	if errors.Is(err, os.ErrNotExist) {
+		return ""
+	}
+	_ = os.Remove(p)
+	if err != nil {
+		return ""
+	}
+	return req.Target
 }
 
 // ReadLimited reads at most n bytes from r (hook stdin).

@@ -75,6 +75,11 @@ const (
 	// switch: the session goes on on its account, in a copy of the
 	// conversation (no question, not counted, nothing in the ledger).
 	reasonElsewhere reason = "open_elsewhere"
+	// reasonSignIn: the window signs the account in again. claude stops after
+	// its turn (a running claude would keep the old sign-in), the session
+	// waits until the account can be used again and goes on on it: no
+	// question, not counted, nothing in the ledger.
+	reasonSignIn reason = "sign_in"
 )
 
 type pending struct {
@@ -135,6 +140,7 @@ type Supervisor struct {
 	confirmed  bool          // the user said yes to this switch in the session window
 	endNoted   bool          // a notification already said why the session ended
 	owedSwitch bool          // the switch under way owes the next account the task
+	signNoted  string        // the account a notification said must sign in again (once per wait)
 
 	// Another claude that has this conversation open too (lookElsewhere):
 	// when baton last looked, which claude, whether the user was told the
@@ -553,7 +559,7 @@ func (s *Supervisor) withPrompt(args []string, p *pending) ([]string, bool) {
 	var cp string
 	switch {
 	case (p.reason == reasonLimit || p.reason == reasonAuth) && !s.declined,
-		(p.reason == reasonManual || p.reason == reasonElsewhere) && s.contOwed:
+		(p.reason == reasonManual || p.reason == reasonElsewhere || p.reason == reasonSignIn) && s.contOwed:
 		cp = s.opt.Config.ContinuePrompt
 	case s.broke:
 		cp = restartPrompt // the stop had to interrupt a running turn
@@ -837,6 +843,9 @@ func (s *Supervisor) supervise() bool {
 				s.pend = &pending{reason: reasonStop}
 				return false
 			}
+			if s.takeSignIn() && s.pend == nil {
+				s.pend = &pending{reason: reasonSignIn}
+			}
 			if req := s.takeSwitch(); req != nil {
 				switch {
 				case s.pend != nil && s.pend.reason == reasonElsewhere:
@@ -860,6 +869,24 @@ func (s *Supervisor) supervise() bool {
 			}
 		}
 	}
+}
+
+// takeSignIn takes a request from the window to make way for a new sign-in
+// of this session's account. It counts only while the account cannot be
+// used: once it can, the sign-in it was for is done (a request taken late,
+// after a relaunch).
+func (s *Supervisor) takeSignIn() bool {
+	acct := run.TakeSignIn(s.runDir)
+	if acct == "" || !strings.EqualFold(acct, s.acct.ID) {
+		return false
+	}
+	s.reloadRegistry()
+	if a := s.reg.Get(s.acct.ID); a == nil || s.usable(a) {
+		s.logf("sign-in of %s requested, but it can be used: nothing to make way for", acct)
+		return false
+	}
+	s.logf("sign-in of %s requested: making way for it", acct)
+	return true
 }
 
 func (s *Supervisor) takeSwitch() *run.SwitchRequest {
@@ -1105,7 +1132,7 @@ func (s *Supervisor) stopChild(p *pending) bool {
 	switch {
 	case p.reason == reasonManual && s.opt.Config.SwitchMode == config.ModeConfirm:
 		wait = 30 * time.Minute // the user will be asked anyway; never cut a turn short for it
-	case p.reason == reasonManual:
+	case p.reason == reasonManual, p.reason == reasonSignIn:
 		wait = 60 * time.Second // let the current turn finish
 	case p.reason == reasonElsewhere:
 		wait = 30 * time.Minute // it waited for idle already; never cut a turn short for it
@@ -1279,6 +1306,17 @@ func (s *Supervisor) chooseNext(p *pending) (*accounts.Account, bool) {
 		p.reason = reasonManual // a `baton switch <name>` came while it stopped
 	}
 	s.journal.Moving = false
+	s.signNoted = "" // each stop tells of a sign-in it waits for once
+	if p.reason == reasonSignIn {
+		s.reloadRegistry()
+		if a := s.reg.Get(p.target); p.target == "" || a == nil || !s.usable(a) {
+			next, ok, switched := s.waitSignIn(p)
+			if !switched {
+				return next, ok
+			}
+		}
+		p.reason = reasonManual // a `baton switch <name>` came while it stopped or waited
+	}
 	userAsked := false // a `baton switch` ended a rate-limit wait: the user decided
 	for {
 		s.reloadRegistry()
@@ -1373,6 +1411,7 @@ func (s *Supervisor) pickFor(p *pending) (acct *accounts.Account, named bool, ok
 // on_exhausted is "wait". why is printed before waiting. target reports that
 // the user named the account with `baton switch` during the wait.
 func (s *Supervisor) pickWithWait(exclude, why string) (acct *accounts.Account, target bool, ok bool) {
+	resetNoted, waitedFor := "", "" // the reset the window and a notification last told of, and whose
 	for {
 		s.reloadRegistry()
 		st := s.loadState()
@@ -1390,11 +1429,32 @@ func (s *Supervisor) pickWithWait(exclude, why string) (acct *accounts.Account, 
 			}
 		}
 		if best != nil {
+			if waitedFor != "" && best.ID != waitedFor {
+				s.waited = false // not a reset: signed in again meanwhile, which the user knows
+			}
 			return best, false, true
 		}
 		if why != "" {
 			s.notice("%s", why)
 			why = ""
+		}
+		if soonest == nil && s.opt.Config.OnExhausted != config.ExhaustedStop {
+			// Only a sign-in stands in the way: wait for it, as for a reset,
+			// and go on by itself once the account is signed in again.
+			if fix := s.signInWouldFix(choosable, st); fix != "" {
+				s.waitForSignInOf(fix)
+				res := s.waitUntil(time.Now().Add(time.Second))
+				if !res.ok {
+					return nil, false, false
+				}
+				if res.target != "" {
+					if a := s.reg.Get(res.target); a != nil && s.usable(a) {
+						return a, true, true
+					}
+					s.notice("cannot switch to %q (unknown, disabled, signed out, blocked or not allowed in this folder); still waiting", res.target)
+				}
+				continue
+			}
 		}
 		if soonest == nil {
 			s.endNoted = true
@@ -1416,13 +1476,20 @@ func (s *Supervisor) pickWithWait(exclude, why string) (acct *accounts.Account, 
 				"모든 계정이 한도에 걸려 세션을 멈췄습니다. %s 계정이 %s에 가장 먼저 풀립니다.", soonest.ID, clock(at)))
 			return nil, false, false
 		}
-		s.notice("every account is limited; waiting for %q at %s (Ctrl+C to stop, or `baton switch <name>`)", soonest.ID, clock(at))
-		s.journal.State = run.StateWaiting
-		s.saveJournal()
-		s.waited = true
-		s.notify(noteLimited, s.say("Every account is limited. The session continues on %s at %s.",
-			"모든 계정이 한도에 걸렸습니다. %s 계정이 풀리는 %s에 이어 갑니다.", soonest.ID, clock(at)))
-		res := s.waitUntil(at.Add(30 * time.Second))
+		if key := soonest.ID + "@" + at.String(); key != resetNoted {
+			resetNoted, waitedFor = key, soonest.ID
+			s.notice("every account is limited; waiting for %q at %s (Ctrl+C to stop, or `baton switch <name>`)", soonest.ID, clock(at))
+			s.journal.State = run.StateWaiting
+			s.saveJournal()
+			s.waited = true
+			s.notify(noteLimited, s.say("Every account is limited. The session continues on %s at %s.",
+				"모든 계정이 한도에 걸렸습니다. %s 계정이 풀리는 %s에 이어 갑니다.", soonest.ID, clock(at)))
+		}
+		until := at.Add(30 * time.Second)
+		if s.signInWouldFix(choosable, st) != "" && time.Until(until) > 5*time.Second {
+			until = time.Now().Add(5 * time.Second) // an account signed in again meanwhile goes on sooner
+		}
+		res := s.waitUntil(until)
 		if !res.ok {
 			return nil, false, false
 		}
@@ -1432,6 +1499,90 @@ func (s *Supervisor) pickWithWait(exclude, why string) (acct *accounts.Account, 
 			}
 			s.notice("cannot switch to %q (unknown, disabled, signed out, blocked or not allowed in this folder); still waiting", res.target)
 		}
+	}
+}
+
+// signInWouldFix names an account that only a new sign-in keeps from being
+// used (signed out, or its login failed), this session's own first: "" when
+// none. A blocked, duplicate or turned-off account needs more than that.
+func (s *Supervisor) signInWouldFix(reg accounts.Registry, st ledger.State) string {
+	fixable := func(a accounts.Account) bool {
+		status := st.StatusOf(a.ID).Status
+		return a.Enabled && !a.DisabledAsDuplicate && status != ledger.StatusBlocked &&
+			(!a.LoggedIn || status == ledger.StatusNeedsLogin)
+	}
+	if a := reg.Get(s.acct.ID); a != nil && fixable(*a) {
+		return a.ID
+	}
+	list := slices.Clone(reg.Accounts)
+	slices.SortStableFunc(list, func(x, y accounts.Account) int {
+		if x.Priority != y.Priority {
+			return y.Priority - x.Priority
+		}
+		return strings.Compare(x.ID, y.ID)
+	})
+	for _, a := range list {
+		if fixable(a) {
+			return a.ID
+		}
+	}
+	return ""
+}
+
+// waitForSignInOf says, once per account, that the session waits for it to be
+// signed in again: in the window, and in a notification, the one thing the
+// user has to do.
+func (s *Supervisor) waitForSignInOf(id string) {
+	s.journal.State = run.StateWaiting
+	s.saveJournal()
+	if s.signNoted == id {
+		return
+	}
+	s.signNoted = id
+	s.notice("%q must sign in again; the session goes on once it has (baton login %s, or the baton window; Ctrl+C to stop)", id, id)
+	s.notify(noteProblem, s.say("%s must sign in again. Sign it in again in baton and the session goes on.",
+		"%s 계정의 로그인이 끊겼습니다. baton에서 다시 로그인하면 세션이 이어집니다.", id))
+}
+
+// waitSignIn waits, its claude stopped, while the window signs the account in
+// again, then goes on on it. A sign-in left unfinished keeps it waiting: it
+// goes on whenever the account is signed in. A `baton switch` meanwhile to
+// an account that can be used makes p that switch (switched: chooseNext goes
+// on with it, asking in confirm mode); a stop or Ctrl+C ends the session.
+func (s *Supervisor) waitSignIn(p *pending) (next *accounts.Account, ok, switched bool) {
+	id := s.acct.ID
+	s.journal.State = run.StateWaiting
+	s.saveJournal()
+	s.notice("%q is signing in again; the session goes on once it has (Ctrl+C to stop)", id)
+	for {
+		s.reloadRegistry()
+		a := s.reg.Get(id)
+		if a == nil {
+			s.notice("account %q was removed", id)
+			return nil, false, false
+		}
+		if s.usable(a) {
+			s.notice("%q is signed in again; the session goes on", id)
+			return a, true, false
+		}
+		res := s.waitUntil(time.Now().Add(time.Second))
+		if !res.ok {
+			return nil, false, false
+		}
+		if !res.requested {
+			continue
+		}
+		target := res.target
+		if target == "" {
+			if best, _, _ := sched.Pick(s.choosable(), s.loadState(), time.Now(), id); best != nil {
+				target = best.ID
+			}
+		}
+		if b := s.reg.Get(target); b != nil && s.usable(b) {
+			p.reason, p.target = reasonManual, b.ID
+			return nil, false, true
+		}
+		s.notice("no account to switch to that can be used; still waiting for %q to sign in again", id)
 	}
 }
 
@@ -1457,7 +1608,7 @@ func (s *Supervisor) prepareSwitch(p *pending, next *accounts.Account) {
 	o, held := s.openAfterStop()
 	copied := held && s.goOnInCopy(o)
 	now := time.Now()
-	if p.reason != reasonManual && !s.declined {
+	if p.reason != reasonManual && p.reason != reasonSignIn && !s.declined {
 		s.guard.Record(now) // a declined switch moved nothing, so it does not count
 	}
 	if next.ID != from {

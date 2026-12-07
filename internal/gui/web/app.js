@@ -201,6 +201,7 @@ const T = {
     res_busy: '‘{a}’ 계정으로 실행 중인 세션이 있어 다시 로그인할 수 없습니다. 세션을 끝낸 뒤 시도하세요.',
     res_error: '‘{a}’ 로그인 중 문제가 생겼습니다: {m}', retry_private: 'InPrivate 창으로 다시 로그인', retry: '다시 시도', dismiss: '닫기',
     in_use: '사용 중', in_use_hint: '이 계정으로 세션이 실행 중입니다.',
+    signin_held: '이 계정으로 열린 Claude Code 창을 닫으면 로그인이 시작됩니다.',
     add_how: '브라우저에 Claude 로그인 화면이 열립니다. 로그인을 마치면 이 목록에 나타납니다.',
     add_tip_second: '브라우저가 이미 다른 Claude 계정으로 로그인되어 있으면 그 계정으로 연결됩니다. 로그인하기 전에 브라우저에서 claude.ai를 로그아웃하거나, 검은 창에 나온 주소를 InPrivate(시크릿) 창에 붙여 넣어 로그인하세요.',
     add_started: '로그인 창을 열었습니다. 브라우저에서 로그인과 2차 인증을 마치세요.',
@@ -709,6 +710,7 @@ const T = {
     res_busy: 'A session is running on “{a}”, so it cannot sign in again now. Try after the session ends.',
     res_error: 'Signing in “{a}” failed: {m}', retry_private: 'Sign in again in InPrivate', retry: 'Try again', dismiss: 'Dismiss',
     in_use: 'In use', in_use_hint: 'A session is running on this account.',
+    signin_held: 'Close the Claude Code window that uses this account and the sign-in starts.',
     add_how: 'Your browser opens the Claude sign-in page. Once you have signed in, the account shows here.',
     add_tip_second: 'If your browser is already signed in to claude.ai as another account, it will connect that account. Sign out of claude.ai first, or paste the address shown in the black window into an InPrivate window.',
     add_started: 'Sign-in window opened. Finish signing in in your browser.',
@@ -2440,11 +2442,15 @@ function accountRow(st, a, i) {
       // (the card's "?" says how to use their limits too): folded, as none is in use.
       (a.other_orgs || []).length ? orgsBlock('a:' + a.id, a.other_orgs, () => false, t('org_others'), true) : null,
       a.status === 'blocked' && !a.disabled_as_duplicate ? h('div', { class: 'small', text: t('blocked_hint') }) : null,
-      a.disabled_as_duplicate ? h('div', { class: 'small', text: t('dup_hint') }) : null),
+      a.disabled_as_duplicate ? h('div', { class: 'small', text: t('dup_hint') }) : null,
+      // The one thing baton cannot do itself: close a Claude Code it did not start.
+      a.signin_held ? h('div', { class: 'small warn-text', text: t('signin_held') }) : null),
     h('div', { class: 'actions' },
       // A duplicate cannot be turned on: only a correct sign-in clears it (and the block).
       a.status === 'blocked' && !a.disabled_as_duplicate ? h('button', { class: 'btn', text: t('unblock'), onclick: () => accountCmd('enable', a.id) }) : null,
-      needsLogin && !a.signing_in ? h('button', { class: 'btn primary', text: t('login_again'), disabled: a.in_use, title: a.in_use ? t('in_use_hint') : '',
+      // Never greyed out while a session runs on it: baton's sessions make way for the
+      // sign-in and go on by themselves afterwards (signin.go).
+      needsLogin && !a.signing_in ? h('button', { class: 'btn primary', text: t('login_again'),
         onclick: () => openAdd({ name: a.id, email: retryEmail(st, a), login: true, private: otherSignedIn }) }) : null,
       h('button', { class: 'btn ghost', text: '▲', title: t('up'), 'aria-label': t('up'), disabled: i === 0, onclick: () => move(a.id, 'up') }),
       h('button', { class: 'btn ghost', text: '▼', title: t('down'), 'aria-label': t('down'), disabled: i === st.accounts.length - 1, onclick: () => move(a.id, 'down') }),

@@ -137,14 +137,17 @@ type Server struct {
 	opt  Options
 	addr string // 127.0.0.1:<port>
 
-	mu         sync.Mutex
-	codes      map[string]time.Time        // one-time window codes -> expiry
-	tokens     map[string]map[string]*page // session token -> the page loads using it, by page id
-	lastSeen   time.Time
-	jobs       []*job
-	nextJob    int
-	checking   bool
-	recheck    bool // a check was asked for while one was running
+	mu       sync.Mutex
+	codes    map[string]time.Time        // one-time window codes -> expiry
+	tokens   map[string]map[string]*page // session token -> the page loads using it, by page id
+	lastSeen time.Time
+	jobs     []*job
+	nextJob  int
+	checking bool
+	recheck  bool // a check was asked for while one was running
+	// signPreps: sign-ins waiting for Claude Code to stop using the account,
+	// by account (signin.go).
+	signPreps  map[string]*signPrep
 	cache      readCache
 	claude     ClaudeInfo
 	claudeAt   time.Time
