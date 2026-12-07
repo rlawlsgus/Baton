@@ -99,6 +99,35 @@ func HasTranscripts(configDirs []string, cwd string) bool {
 		return false
 	}
 	want := filepath.Clean(cwd)
+	return hasTranscripts(configDirs, func(slug string) bool { return inProject(want, slug) },
+		func(c string) bool { return strings.EqualFold(filepath.Clean(c), want) })
+}
+
+// HasTranscriptsUnder is HasTranscripts for the folders in folder (not
+// folder itself): a project's worktrees, say. It looks only in the folders
+// claude names after such a folder.
+func HasTranscriptsUnder(configDirs []string, folder string) bool {
+	if folder == "" {
+		return false
+	}
+	root := filepath.Clean(folder) + string(filepath.Separator)
+	prefix := ProjectSlug(root)
+	if len(prefix) > slugMax {
+		prefix = prefix[:slugMax] // a longer name is cut there (see ProjectSlug)
+	}
+	return hasTranscripts(configDirs,
+		func(slug string) bool {
+			return len(slug) > len(prefix) && strings.EqualFold(slug[:len(prefix)], prefix)
+		},
+		func(c string) bool {
+			c = filepath.Clean(c)
+			return len(c) > len(root) && strings.EqualFold(c[:len(root)], root)
+		})
+}
+
+// hasTranscripts says whether a folder of claude's whose name inFolder takes
+// holds a conversation whose folder inCwd takes, stopping at the first.
+func hasTranscripts(configDirs []string, inFolder func(slug string) bool, inCwd func(cwd string) bool) bool {
 	for _, dir := range configDirs {
 		projects := filepath.Join(dir, "projects")
 		ents, err := os.ReadDir(projects)
@@ -109,7 +138,7 @@ func HasTranscripts(configDirs []string, cwd string) bool {
 			return true
 		}
 		for _, e := range ents {
-			if !e.IsDir() || !inProject(want, e.Name()) {
+			if !e.IsDir() || !inFolder(e.Name()) {
 				continue
 			}
 			files, err := os.ReadDir(filepath.Join(projects, e.Name()))
@@ -127,7 +156,7 @@ func HasTranscripts(configDirs []string, cwd string) bool {
 				if err != nil || fi.IsDir() {
 					continue
 				}
-				if t := Describe(p, fi); t.Cwd != "" && strings.EqualFold(filepath.Clean(t.Cwd), want) {
+				if t := Describe(p, fi); t.Cwd != "" && inCwd(t.Cwd) {
 					return true
 				}
 			}

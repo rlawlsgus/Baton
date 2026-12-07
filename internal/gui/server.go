@@ -156,11 +156,12 @@ type Server struct {
 	changes    map[string]*changesEntry // git changes of running sessions, by run id
 	upd        updateState
 	office     *office.Tracker // made when the office is first looked at
-	// spawns and lineage: which conversations the desktop app started from
-	// another, and which ones went on in which (officeLinks), and when that
-	// was read.
+	// spawns, lineage and archived: which conversations the desktop app
+	// started from another, which ones went on in which, and which the user
+	// archived there (officeLinks), and when that was read.
 	spawns   map[string]string
 	lineage  map[string][]string
+	archived map[string]time.Time
 	spawnsAt time.Time
 	closed   bool
 	deskSt   deskState  // the desktop app feature, for the state poll

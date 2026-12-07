@@ -139,26 +139,30 @@ func (f *floors) free(top int) int {
 	return top + 1
 }
 
-// fold makes the floors of the keys old says are gone one floor, into: it
-// gets the lowest of their numbers (unless it has one already), and the
-// others are free again. It reports whether any was folded.
-func (f *floors) fold(into string, old func(key string) bool) bool {
-	low := 0
+// rekey moves the floors whose folders key puts on another floor now (the
+// folders the desktop app made for sessions started without one, a
+// worktree of a project) to that one: it gets the lowest of their numbers,
+// unless it has one already, and the others are free again. It reports
+// whether any moved.
+func (f *floors) rekey(key func(string) string) bool {
+	type held struct {
+		key string
+		n   int
+	}
+	var moved []held
 	for k, n := range f.m {
-		if old(k) {
-			if low == 0 || n < low {
-				low = n
-			}
-			delete(f.m, k)
+		if key(k) != k {
+			moved = append(moved, held{k, n})
 		}
 	}
-	if low == 0 {
-		return false
+	sort.Slice(moved, func(i, j int) bool { return moved[i].n < moved[j].n })
+	for _, h := range moved {
+		delete(f.m, h.key)
+		if to := key(h.key); to != "" && f.m[to] == 0 {
+			f.m[to] = h.n
+		}
 	}
-	if f.m[into] == 0 {
-		f.m[into] = low
-	}
-	return true
+	return len(moved) > 0
 }
 
 // save writes office.json (atomically, like baton's other files).

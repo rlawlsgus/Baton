@@ -193,3 +193,126 @@ func TestOneSessionOneRow(t *testing.T) {
 		t.Fatalf("view %+v", v)
 	}
 }
+
+// A worktree Claude Code made of a project (<project>\.claude\worktrees\<name>,
+// as the desktop app does for a session another one starts) is on the
+// project's floor, named and placed as the project, so such a session shows
+// under the one that started it. The floor the worktree had before is free
+// again; one the user hid then hides nothing.
+func TestWorktreeFloor(t *testing.T) {
+	w := newWorld(t)
+	now := time.Now()
+	proj := filepath.Join(w.root, "Proj")
+	wt := filepath.Join(proj, ".claude", "worktrees", "feat-1a2b3c")
+	key := func(p string) string { return strings.ToLower(filepath.Clean(p)) }
+	w.tr.floors.m = map[string]int{key(proj): 1, key(wt): 2}
+	w.tr.floors.begun = true
+	w.hiddenF = []string{key(wt)}
+	const parent, child = "aaaaaaaa-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-000000000002"
+	w.conversation(w.home, proj, parent, "the main task", now.Add(-2*time.Hour))
+	w.conversation(w.home, filepath.Join(wt, "sub"), child, "a side task", now.Add(-time.Hour))
+	w.parents = map[string]string{child: parent}
+	w.look(now)
+	b := w.poll("", 0).Building
+	f := floorOf(b, proj)
+	if len(b.Floors) != 1 || f == nil || f.Floor != 1 || f.Name != "Proj" || f.Path != proj || f.Hidden || len(f.Sessions) != 2 {
+		t.Fatalf("floors %s, %+v", numbers(b), f)
+	}
+	for _, s := range f.Sessions {
+		if s.ID == child && (s.Parent != parent || s.ParentKind != "spawn") {
+			t.Fatalf("child %+v", s)
+		}
+	}
+	if v := w.poll(child, 0).View; v == nil || v.Floor != 1 {
+		t.Fatalf("view %+v", v)
+	}
+	next := filepath.Join(w.root, "next")
+	w.conversation(w.home, next, "cccccccc-0000-4000-8000-000000000003", "start", now)
+	w.rescan(now.Add(time.Second))
+	if f := floorOf(w.poll("", 0).Building, next); f == nil || f.Floor != 2 {
+		t.Fatalf("the number let go: %+v", f)
+	}
+	for in, want := range map[string]string{
+		wt: proj, filepath.Join(wt, "a", "b"): proj, proj: proj, `C:\.claude\worktrees\x`: `C:\`,
+		filepath.Join(proj, ".claude", "worktrees"): filepath.Join(proj, ".claude", "worktrees"),
+	} {
+		if got := projectFolder(in); got != want {
+			t.Errorf("projectFolder(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// A session archived in the desktop app (Sources.Archived) is hidden as
+// archived, not by the user: follow mode skips
+// it, its floor counts it apart, and office.json does not keep it. What
+// Claude Code writes as the app stops it does not count as using it; used
+// again later, running, or brought back in the app, it shows again.
+func TestArchivedHidden(t *testing.T) {
+	w := newWorld(t)
+	now := time.Now()
+	proj := filepath.Join(w.root, "proj")
+	const (
+		parent = "aaaaaaaa-0000-4000-8000-000000000001"
+		c1     = "cccccccc-0000-4000-8000-000000000001"
+		child  = "cccccccc-0000-4000-8000-000000000002"
+	)
+	w.conversation(w.home, proj, parent, "the parent", now.Add(-3*time.Hour))
+	w.conversation(w.home, proj, c1, "a side task", now.Add(-2*time.Hour))
+	p := w.conversation(w.home, proj, child, "a side task, on", now.Add(-time.Hour))
+	archivedAt := now.Add(-time.Hour - time.Second) // the last words came as it stopped
+	w.later = map[string][]string{c1: {child}}
+	w.parents = map[string]string{child: parent}
+	w.archived = map[string]time.Time{c1: archivedAt, child: archivedAt} // as desktop.Archived: every conversation of it
+	w.look(now)
+	look := func(why string, hidden bool) {
+		t.Helper()
+		r := w.poll("", 0)
+		f := floorOf(r.Building, proj)
+		if f == nil || f.Count != 2 || len(f.Sessions) != 2 {
+			t.Fatalf("%s: floor %+v", why, f)
+		}
+		got := map[string]SessionItem{}
+		for _, s := range f.Sessions {
+			got[s.ID] = s
+		}
+		c, pa := got[child], got[parent]
+		if c.Hidden != hidden || c.Archived != hidden || pa.Hidden || pa.Archived || c.Parent != parent {
+			t.Fatalf("%s: child %+v, parent %+v", why, c, pa)
+		}
+		want := map[bool][2]int{true: {1, 1}, false: {2, 0}}[hidden]
+		if f.Shown != want[0] || f.Archived != want[1] {
+			t.Fatalf("%s: shown %d archived %d, want %v", why, f.Shown, f.Archived, want)
+		}
+		if follow := map[bool]string{true: parent, false: child}[hidden]; r.View == nil || r.View.ID != follow {
+			t.Fatalf("%s: following %+v, want %s", why, r.View, follow)
+		}
+	}
+	look("archived", true)
+	if b, _ := os.ReadFile(filepath.Join(w.root, "office.json")); strings.Contains(string(b), child) || strings.Contains(string(b), c1) {
+		t.Fatalf("office.json %s", b)
+	}
+	// Used again since (in a terminal, another account's list...).
+	later := archivedAt.Add(10 * time.Minute)
+	if err := os.Chtimes(p, later, later); err != nil {
+		t.Fatal(err)
+	}
+	w.rescan(now.Add(time.Second))
+	look("used again", false)
+	// Archived again after that.
+	w.archived = map[string]time.Time{child: later.Add(time.Minute)}
+	w.tr.discover(now.Add(2 * time.Second))
+	look("archived again", true)
+	// Running (resumed in a terminal, say).
+	reg := w.register(w.home, child, proj, "idle", "", "")
+	w.tr.discover(now.Add(3 * time.Second))
+	look("running", false)
+	if err := os.Remove(reg); err != nil {
+		t.Fatal(err)
+	}
+	w.tr.discover(now.Add(4 * time.Second))
+	look("stopped", true)
+	// Brought back in the app.
+	w.archived = nil
+	w.tr.discover(now.Add(5 * time.Second))
+	look("brought back", false)
+}

@@ -1955,7 +1955,8 @@
     els.title.hidden = !v;
     if (v) {
       els.title.replaceChildren(floorBadge(v.floor, 'big'),
-        h('div', { class: 'of-title-text' }, h('b', { text: (v.no_folder ? t('office_no_folder') : baseName(v.path)) || '—', title: v.no_folder ? '' : v.path || '' }),
+        // A worktree's conversation is named after its project, as its floor is.
+        h('div', { class: 'of-title-text' }, h('b', { text: (v.no_folder ? t('office_no_folder') : baseName(v.project || v.path)) || '—', title: v.no_folder ? '' : v.path || '' }),
           h('span', { text: v.title || t('office_untitled', { id: short(v.id) }), title: v.title || '' })));
     }
     const live = v && v.live && !notice;
@@ -1988,6 +1989,8 @@
   const offS = (s) => { const p = pend.get('s:' + s.id); return p ? p.hidden : !!s.hidden; };
   const offF = (f) => { const p = pend.get('f:' + f.floor); return p ? p.hidden : !!f.hidden; };
   const sessOn = (f, s) => !offF(f) && !offS(s);
+  // Archived in the desktop app: hidden by that, not by the user, so it is not shown again from here.
+  const arch = (s) => !!s.archived;
   // A floor is in the guide while it shows and has a conversation that does.
   const floorOn = (f) => !offF(f) && (f.sessions || []).some((s) => !offS(s));
   // hiddenIn: how many of a floor's conversations are hidden one by one,
@@ -1998,9 +2001,13 @@
     const beyond = Math.max(0, (f.count || ss.length) - (typeof f.shown === 'number' ? f.shown : ss.length) - listedBefore);
     return beyond + ss.filter((s) => offS(s)).length;
   }
+  // userHid: the user hid the floor or some of it, which can be shown again from here (what is
+  // archived cannot).
+  const userHid = (f) => offF(f) || hiddenIn(f) > (f.archived || 0);
+  // Nothing shows because the user hid it; archived sessions alone leave the office just empty.
   function allHidden() {
     const fs = (building && building.floors) || [];
-    return fs.length > 0 && !fs.some(floorOn);
+    return fs.length > 0 && !fs.some(floorOn) && fs.some(userHid);
   }
   // settleHidden drops the changes the building shows now, and old ones.
   function settleHidden() {
@@ -2050,14 +2057,14 @@
       return;
     }
     const ch = [{ key: 'f:' + f.floor, floor: f.path, hidden: false }];
-    for (const s of f.sessions || []) if (offS(s)) ch.push({ key: 's:' + s.id, session: s.id, parts: s.hidden_parts, hidden: false });
+    for (const s of f.sessions || []) if (offS(s) && !arch(s)) ch.push({ key: 's:' + s.id, session: s.id, parts: s.hidden_parts, hidden: false });
     setHidden(ch);
   }
   function unhideAll() {
     const ch = [];
     for (const f of (building && building.floors) || []) {
       if (offF(f)) ch.push({ key: 'f:' + f.floor, hidden: false });
-      for (const s of f.sessions || []) if (offS(s)) ch.push({ key: 's:' + s.id, hidden: false });
+      for (const s of f.sessions || []) if (offS(s) && !arch(s)) ch.push({ key: 's:' + s.id, hidden: false });
     }
     hiddenOpen = false;
     setHidden(ch, { all: true, hidden: false });
@@ -2070,8 +2077,8 @@
     // Only what is drawn counts (the times through their "ago" texts, every
     // 30 s): a busy floor's times change with every poll, and a rebuild
     // loses a click under way and the scroll of a long session list.
-    const drawn = (b.floors || []).map((f) => [f.floor, f.name, f.path, f.no_folder, f.live, f.busy, f.count, f.shown, f.hidden, Date.parse(f.last) > Date.now() - 3 * 86400e3,
-      (f.sessions || []).map((s) => [s.id, s.title, s.live, s.status, s.account, s.hidden, s.parent, s.parent_kind, s.parent_title, s.hidden_parts])]);
+    const drawn = (b.floors || []).map((f) => [f.floor, f.name, f.path, f.no_folder, f.live, f.busy, f.count, f.shown, f.archived, f.hidden, Date.parse(f.last) > Date.now() - 3 * 86400e3,
+      (f.sessions || []).map((s) => [s.id, s.title, s.live, s.status, s.account, s.hidden, s.archived, s.parent, s.parent_kind, s.parent_title, s.hidden_parts])]);
     const key = JSON.stringify([drawn, view && view.id, view && view.floor, pinned, follow, [...openFloors], [...closedFloors], quietOpen, hiddenOpen,
       [...pend].map(([k, p]) => k + p.hidden), langOf(), Math.floor(Date.now() / 30000)]);
     if (key === sideKey) return;
@@ -2111,7 +2118,7 @@
         allOff ? null : h('button', { class: 'of-quiet', type: 'button', 'data-key': 'hidden', 'aria-expanded': String(hiddenOpen), title: t('office_show_tip'),
           text: hiddenOpen ? t('office_hidden_less') : t(hiddenN === 1 ? 'office_hidden_more1' : 'office_hidden_more', { n: hiddenN }),
           onclick: () => { hiddenOpen = !hiddenOpen; renderSide(); } }),
-        hiddenOpen ? h('button', { class: 'of-quiet strong', type: 'button', 'data-key': 'unhide', text: t('office_unhide_all'), onclick: unhideAll }) : null) : null);
+        hiddenOpen && floors.some(userHid) ? h('button', { class: 'of-quiet strong', type: 'button', 'data-key': 'unhide', text: t('office_unhide_all'), onclick: unhideAll }) : null) : null);
     for (const el of els.floors.querySelectorAll('.of-sess')) {
       if (scrolled.has(el.dataset.floor)) el.scrollTop = scrolled.get(el.dataset.floor);
     }
@@ -2150,15 +2157,16 @@
     const cur = view && view.floor === f.floor;
     const open = (openFloors.has(f.floor) || cur) && !closedFloors.has(f.floor);
     const n = f.count || (f.sessions || []).length;
-    const fOff = offF(f), hid = hiddenIn(f);
-    const state = fOff ? 'off' : hid ? 'mixed' : 'on';
+    const fOff = offF(f), hid = hiddenIn(f), archN = f.archived || 0;
+    // Mixed only by what the user hid; a floor of archived sessions alone has nothing to show from here.
+    const state = fOff ? 'off' : archN && archN >= n ? 'arch' : hid > archN ? 'mixed' : 'on';
     const parts = [t(n === 1 ? 'office_floor_session1' : 'office_floor_sessions', { n })];
     if (fOff) parts.push(t('office_floor_off'));
     else if (hid) parts.push(t('office_hidden_n', { n: hid }));
     parts.push(f.busy || f.live ? t('office_active_now') : ago(f.last));
     const name = floorName(f);
-    const chk = h('input', { type: 'checkbox', class: 'of-chk', checked: state === 'on', 'aria-label': t('office_show_floor', { name }),
-      title: t('office_show_tip'), onchange: () => toggleFloor(f, state) });
+    const chk = h('input', { type: 'checkbox', class: 'of-chk', checked: state === 'on', disabled: state === 'arch', 'aria-label': t('office_show_floor', { name }),
+      title: t(state === 'arch' ? 'office_archived_floor' : 'office_show_tip'), onchange: () => toggleFloor(f, state) });
     chk.indeterminate = state === 'mixed'; // a property only: h() sets attributes
     if (state === 'mixed') chk.setAttribute('aria-checked', 'mixed');
     // The conversations listed: those that show, all of them while the
@@ -2176,15 +2184,27 @@
   // floorName: the project folder's name, or that the conversations were started without one.
   function floorName(f) { return f.no_folder ? t('office_no_folder') : f.name || baseName(f.path); }
   // sessionTree orders a floor's conversations as a tree: each one right under the one it came from
-  // (a fork's original, or the session that started it), at depth + 1. A tree goes where its most
-  // recent conversation puts it; one whose parent is not listed starts a tree of its own.
+  // (a fork's original, or the session that started it), at depth + 1. When that one is not listed
+  // (hidden, say), under the nearest one listed it came from through others; when none is, it
+  // starts a tree of its own. A tree goes where its most recent conversation puts it.
   function sessionTree(ss) {
     const listed = new Set(ss.map((s) => s.id));
+    const every = new Map();
+    for (const f of (building && building.floors) || []) for (const s of f.sessions || []) every.set(s.id, s);
+    const above = (s) => {
+      const seen = new Set([s.id]);
+      for (let p = s.parent; p && !seen.has(p); p = every.get(p) && every.get(p).parent) {
+        if (listed.has(p)) return p;
+        seen.add(p);
+      }
+      return '';
+    };
     const kids = new Map(), roots = [];
     for (const s of ss) {
-      if (s.parent && s.parent !== s.id && listed.has(s.parent)) {
-        if (!kids.has(s.parent)) kids.set(s.parent, []);
-        kids.get(s.parent).push(s);
+      const p = above(s);
+      if (p) {
+        if (!kids.has(p)) kids.set(p, []);
+        kids.get(p).push(s);
       } else roots.push(s);
     }
     const lastOf = new Map();
@@ -2224,11 +2244,13 @@
     if (acc) acc.style.background = accountColor(s.account);
     const from = parentText(s);
     const row = h('div', { class: 'of-srow' + (viewing ? ' on' : '') + (on ? '' : ' off'), 'data-key': 's:' + s.id },
-      h('input', { type: 'checkbox', class: 'of-chk', checked: on, 'aria-label': t('office_show_s', { name: title }), title: t('office_show_tip'),
-        onchange: () => toggleSession(f, s) }),
-      h('button', { class: 'of-sbtn', type: 'button', title: title + (s.account ? ' · ' + s.account : '') + (from ? '\n' + from : ''), 'aria-current': viewing ? 'true' : null, onclick: () => pin(s.id) },
+      h('input', { type: 'checkbox', class: 'of-chk', checked: on, disabled: arch(s), 'aria-label': t('office_show_s', { name: title }),
+        title: t(arch(s) ? 'office_archived_tip' : 'office_show_tip'), onchange: () => toggleSession(f, s) }),
+      h('button', { class: 'of-sbtn', type: 'button', title: title + (s.account ? ' · ' + s.account : '') + (from ? '\n' + from : '') + (arch(s) ? '\n' + t('office_archived_tip') : ''),
+        'aria-current': viewing ? 'true' : null, onclick: () => pin(s.id) },
         h('span', { class: 'of-spin', text: viewing ? (follow ? '▶' : '📌') : '' }),
-        from ? h('span', { class: 'of-branch', text: '↳', title: from }) : null,
+        // Marked only under the one it came from: a mark at the top of a tree would point at the row above.
+        depth && from ? h('span', { class: 'of-branch', text: '↳', title: from }) : null,
         h('span', { class: 'of-stitle', text: title }),
         acc,
         s.live ? h('span', { class: 'of-dot on' + (s.status === 'busy' ? ' busy' : '') }) : h('span', { class: 'of-sago', text: ago(s.last) })));
@@ -2287,7 +2309,7 @@
       const state = v.run_state ? t('run_' + v.run_state) + (v.status ? ' · ' + t('cl_' + v.status) : '')
         : v.status ? (v.live ? t('cl_' + v.status) : t('office_history')) : v.live ? 'LIVE' : t('office_history');
       fill(els.facts,
-        row(t('office_f_project'), v.no_folder ? h('span', { text: t('office_no_folder'), title: v.path || '' }) : h('span', { class: 'mono', text: v.path || '—', title: v.path || '' })),
+        row(t('office_f_project'), v.no_folder ? h('span', { text: t('office_no_folder'), title: v.path || '' }) : h('span', { class: 'mono', text: v.project || v.path || '—', title: v.path || '' })),
         row(t('office_f_session'), h('span', { class: 'mono', text: short(v.id), title: v.id })),
         row(t('office_f_account'), v.account ? acc : null, v.account || t('office_no_account')),
         row(t('office_f_state'), state),

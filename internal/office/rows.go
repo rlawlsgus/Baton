@@ -588,7 +588,8 @@ func parseNotice(s string) (notice, bool) {
 func ProjectKey(cwd string) string { return projectKey(cwd) }
 
 // projectKey is a project folder's key: one floor per folder, whatever its
-// case. The conversations started without a folder share one floor.
+// case. The conversations started without a folder share one floor, and a
+// worktree's are on its project's (see projectFolder).
 func projectKey(cwd string) string {
 	if cwd == "" {
 		return ""
@@ -596,7 +597,42 @@ func projectKey(cwd string) string {
 	if cwd == noFolderKey || noFolder(cwd) {
 		return noFolderKey
 	}
-	return strings.ToLower(filepath.Clean(cwd))
+	return strings.ToLower(projectFolder(cwd))
+}
+
+// projectFolder is the project a folder is part of: for a worktree Claude
+// Code made of a project (<project>\.claude\worktrees\<name>, and the folders
+// in it; the desktop app makes one for a session another one starts), the
+// project; else the folder itself.
+func projectFolder(cwd string) string {
+	c := filepath.Clean(cwd)
+	sep := string(filepath.Separator)
+	if i := strings.Index(asciiLower(c), sep+".claude"+sep+"worktrees"+sep); i > 0 {
+		p := c[:i]
+		if strings.HasSuffix(p, ":") {
+			p += sep // a project that is a drive's root
+		}
+		return p
+	}
+	return c
+}
+
+// asciiLower is s with A-Z in lower case and every other byte kept, so that
+// a place in it is the same place in s (strings.ToLower changes the length
+// of some letters, such as İ).
+func asciiLower(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if 'A' <= c && c <= 'Z' {
+			b[i] = c + 'a' - 'A'
+		}
+	}
+	return string(b)
+}
+
+// worktreesOf is the folder Claude Code keeps a project's worktrees in.
+func worktreesOf(project string) string {
+	return filepath.Join(project, ".claude", "worktrees")
 }
 
 // noFolderKey is the floor of the conversations started without a folder.

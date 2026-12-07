@@ -223,7 +223,7 @@ func (s *Server) officeSources() office.Sources {
 	if cfg, _ := config.Load(p.Config()); cfg.OfficeView != nil {
 		src.HiddenSessions, src.HiddenFloors = cfg.OfficeView.HiddenSessions, cfg.OfficeView.HiddenFloors
 	}
-	src.Parents, src.Later = s.officeLinks()
+	src.Parents, src.Later, src.Archived = s.officeLinks()
 	for _, j := range s.cache.journals(p.RunsDir()) {
 		if j.State == run.StateDone || !supervisorAlive(j.SupervisorPID, j.SupervisorCreated) {
 			continue
@@ -235,26 +235,27 @@ func (s *Server) officeSources() office.Sources {
 }
 
 // spawnsEvery is how often the office reads again which conversations the
-// desktop app started from another, and which went on in which: every record
-// of every list is read.
+// desktop app started from another, which went on in which, and which were
+// archived: every record of every list is read.
 const spawnsEvery = 30 * time.Second
 
 // officeLinks is which conversations the desktop app started from another
-// (desktop.Desk.Spawns), and which went on in which (desktop.Desk.Lineage),
-// read again every spawnsEvery.
-func (s *Server) officeLinks() (map[string]string, map[string][]string) {
+// (desktop.Desk.Spawns), which went on in which (desktop.Desk.Lineage), and
+// which the user archived there (desktop.Desk.Archived), read again every
+// spawnsEvery.
+func (s *Server) officeLinks() (map[string]string, map[string][]string, map[string]time.Time) {
 	s.mu.Lock()
-	m, l, at := s.spawns, s.lineage, s.spawnsAt
+	m, l, a, at := s.spawns, s.lineage, s.archived, s.spawnsAt
 	s.mu.Unlock()
 	if !at.IsZero() && time.Since(at) < spawnsEvery {
-		return m, l
+		return m, l, a
 	}
 	d := s.desk()
-	m, l = d.Spawns(), d.Lineage()
+	m, l, a = d.Spawns(), d.Lineage(), d.Archived()
 	s.mu.Lock()
-	s.spawns, s.lineage, s.spawnsAt = m, l, time.Now()
+	s.spawns, s.lineage, s.archived, s.spawnsAt = m, l, a, time.Now()
 	s.mu.Unlock()
-	return m, l
+	return m, l, a
 }
 
 // userName is the name on the user's desk in the office.

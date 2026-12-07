@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 )
 
 // The desktop app's records say which conversations a session went on in,
@@ -71,5 +72,40 @@ func TestSpawns(t *testing.T) {
 	want := map[string]string{id('3'): id('1'), id('2'): id('1')}
 	if len(got) != len(want) || got[id('3')] != id('1') || got[id('2')] != id('1') {
 		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+// A session archived in the desktop app, in any account's list, has each of
+// its conversations archived, at the record's archiveSetAtMs (or
+// archivedInTerminalAtMs, the later of the two); a record without either was
+// archived when its file was written. The latest archive counts. A session
+// not archived, or brought back, says nothing.
+func TestArchived(t *testing.T) {
+	r := newRig(t)
+	id := func(n byte) string { return "e0000000-0000-4000-8000-00000000000" + string(n) }
+	at := time.Date(2026, 12, 7, 3, 37, 58, 0, time.UTC)
+	r.writeJSON(filepath.Join(r.placeDir(keyA), "local_a.json"), map[string]any{"sessionId": "local_a", "cliSessionId": id('2'),
+		"priorCliSessionIds": []string{id('1')}, "isArchived": true, "archiveSetAtMs": at.UnixMilli()})
+	// Archived again later in another list, from a terminal.
+	r.writeJSON(filepath.Join(r.placeDir(keyB), "local_a2.json"), map[string]any{"sessionId": "local_a2", "cliSessionId": id('2'),
+		"isArchived": true, "archiveSetAtMs": at.Add(-time.Hour).UnixMilli(), "archivedInTerminalAtMs": at.Add(time.Hour).UnixMilli()})
+	old := filepath.Join(r.placeDir(keyA), "local_old.json")
+	r.writeJSON(old, map[string]any{"sessionId": "local_old", "cliSessionId": id('3'), "isArchived": true})
+	written := at.Add(-24 * time.Hour)
+	must(t, os.Chtimes(old, written, written))
+	r.writeJSON(filepath.Join(r.placeDir(keyA), "local_on.json"), map[string]any{"sessionId": "local_on", "cliSessionId": id('4'),
+		"isArchived": false, "archiveSetAtMs": at.UnixMilli()})
+	r.writeJSON(filepath.Join(r.placeDir(keyA), "local_back.json"), map[string]any{"sessionId": "local_back",
+		"unarchivedCliSessionId": id('5'), "isArchived": false})
+
+	got := r.d.Archived()
+	want := map[string]time.Time{id('1'): at, id('2'): at.Add(time.Hour), id('3'): written}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for k, v := range want {
+		if !got[k].Equal(v) {
+			t.Fatalf("%s: %v, want %v (all: %v)", k, got[k], v, got)
+		}
 	}
 }

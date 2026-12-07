@@ -67,6 +67,11 @@ type head struct {
 	TitleSource string `json:"titleSource"` // auto, tool or user (the user named it in the app)
 	Last        any    `json:"lastActivityAt"`
 	Archived    bool   `json:"isArchived"`
+	// ArchiveSet: when the session was archived or brought back (ms), in the
+	// app (archiveSetAtMs) or from a terminal (archivedInTerminalAtMs).
+	// any, as Turns.
+	ArchiveSet  any `json:"archiveSetAtMs"`
+	ArchiveTerm any `json:"archivedInTerminalAtMs"`
 	// Turns is how many turns the desktop app completed in the session
 	// itself (not the ones in the conversation before it got the record):
 	// more than none means the user went on with it there. It is any so

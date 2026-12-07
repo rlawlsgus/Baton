@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"hash/fnv"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -957,6 +958,7 @@ type View struct {
 	Title        string      `json:"title"`
 	Path         string      `json:"path"`
 	NoFolder     bool        `json:"no_folder,omitempty"` // started without a folder (Path is one the desktop app made)
+	Project      string      `json:"project,omitempty"`   // the project Path is a worktree of (projectFolder), which names it; "" for none
 	Source       string      `json:"source"`              // baton | cli | desktop
 	Account      string      `json:"account"`
 	AccountIndex int         `json:"account_index"` // the account's place in accounts.json, from 0; -1: no account
@@ -1088,6 +1090,9 @@ func (s *session) refresh(now time.Time, accountIndex func(string) int, me strin
 		v.Path = s.cwd
 	}
 	v.NoFolder = v.Path != "" && noFolder(v.Path)
+	if p := projectFolder(v.Path); v.Path != "" && !strings.EqualFold(p, filepath.Clean(v.Path)) {
+		v.Project = p
+	}
 	switch {
 	case info.regName != "":
 		v.Title = info.regName

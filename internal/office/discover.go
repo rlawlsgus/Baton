@@ -3,6 +3,7 @@ package office
 import (
 	"hash/fnv"
 	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -140,8 +141,8 @@ func (t *Tracker) discover(now time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.dirs, t.accounts, t.partial = src.Dirs, src.Accounts, src.Partial
-	t.hiddenS, t.hiddenF = setOf(src.HiddenSessions, strings.ToLower), setOf(src.HiddenFloors, projectKey)
-	t.parents, t.later = src.Parents, src.Later
+	t.hiddenS, t.hiddenF = setOf(src.HiddenSessions, strings.ToLower), setOf(src.HiddenFloors, floorKey)
+	t.parents, t.later, t.archived = src.Parents, src.Later, src.Archived
 	// /clear (or /resume) in a running Claude Code: its process, or its
 	// baton session, holds another conversation now.
 	for k, id := range procs {
@@ -250,6 +251,18 @@ func (t *Tracker) discover(now time.Time) {
 	}
 }
 
+// floorKey is the floor a key of a floor the user hid is: the key itself,
+// when the folder still has a floor of its own. A floor hidden before it
+// went on another floor (a folder started without one, a worktree) hides
+// nothing: hiding that one was not asked.
+func floorKey(key string) string {
+	k := projectKey(key)
+	if k == noFolderKey && key == noFolderKey || k == strings.ToLower(filepath.Clean(key)) {
+		return k
+	}
+	return ""
+}
+
 // setOf is a list as a set, each item put through key (when not nil).
 func setOf(list []string, key func(string) string) map[string]bool {
 	m := make(map[string]bool, len(list))
@@ -264,11 +277,12 @@ func setOf(list []string, key func(string) string) map[string]bool {
 	return m
 }
 
-// hidden says whether the user hid a conversation from the office: its
-// session, by itself or with the floor it shows on. Call with mu held.
+// hidden says whether a conversation is hidden from the office: the user hid
+// its session, by itself or with the floor it shows on, or it was archived in
+// the desktop app. Call with mu held.
 func (t *Tracker) hidden(id string) bool {
 	row := t.row(id)
-	if t.hiddenG[row] || t.hiddenS[strings.ToLower(id)] {
+	if t.hiddenG[row] || t.archivedG[row] || t.hiddenS[strings.ToLower(id)] {
 		return true
 	}
 	i := t.info[row]
@@ -474,14 +488,14 @@ func (t *Tracker) updateBuilding() {
 		}
 		f := byKey[k]
 		if f == nil {
-			f = &floor{Floor: Floor{Name: folderName(i.cwd), Path: i.cwd}}
+			f = &floor{Floor: Floor{Name: folderName(projectFolder(i.cwd)), Path: projectFolder(i.cwd)}}
 			if k == noFolderKey {
 				f.Name, f.NoFolder = "", true
 			}
 			byKey[k] = f
 		}
 		item := SessionItem{ID: id, Title: t.sessionTitle(id), Last: utc(i.last), Live: i.live, Account: i.account, Source: i.source(),
-			Hidden: t.hiddenG[id], HiddenParts: t.parts[id]}
+			Hidden: t.hiddenG[id] || t.archivedG[id], Archived: t.archivedG[id], HiddenParts: t.parts[id]}
 		if i.live {
 			item.Status = i.status
 		}
@@ -490,6 +504,9 @@ func (t *Tracker) updateBuilding() {
 			item.ParentTitle = t.sessionTitle(item.Parent)
 		}
 		f.Count++
+		if item.Archived {
+			f.Archived++
+		}
 		if !item.Hidden {
 			f.Shown++
 			// What the user hid does not light its floor up.
@@ -498,7 +515,7 @@ func (t *Tracker) updateBuilding() {
 		}
 		f.Sessions = append(f.Sessions, item)
 		if f.last.IsZero() || i.last.After(f.last) {
-			f.last, f.Path = i.last, i.cwd
+			f.last, f.Path = i.last, projectFolder(i.cwd)
 		}
 		if o, ok := oldest[k]; !ok || i.last.Before(o) {
 			oldest[k] = i.last
@@ -506,8 +523,9 @@ func (t *Tracker) updateBuilding() {
 	}
 	// The very first time, wait for the conversation list: the floors are
 	// numbered by age, the oldest project on 1F. The floors each folderless
-	// conversation had before they shared one become that one.
-	folded := t.floors.fold(noFolderKey, func(k string) bool { return k != noFolderKey && noFolder(k) })
+	// conversation, and each worktree, had before they went on another one
+	// become that one.
+	folded := t.floors.rekey(projectKey)
 	if (t.scanned || t.floors.begun) && t.floors.number(oldest, t.vacant) || folded || saveFloors {
 		_ = t.floors.save()
 	}
@@ -547,9 +565,9 @@ func (t *Tracker) updateBuilding() {
 	}
 	for _, f := range list {
 		w(strconv.Itoa(f.Floor), f.Name, f.Path, strconv.FormatBool(f.Live), strconv.FormatBool(f.Busy),
-			strconv.Itoa(f.Count), strconv.Itoa(f.Shown), strconv.FormatBool(f.Hidden))
+			strconv.Itoa(f.Count), strconv.Itoa(f.Shown), strconv.Itoa(f.Archived), strconv.FormatBool(f.Hidden))
 		for _, s := range f.Sessions {
-			w(s.ID, s.Title, strconv.FormatBool(s.Live), s.Status, s.Account, s.Source, strconv.FormatBool(s.Hidden),
+			w(s.ID, s.Title, strconv.FormatBool(s.Live), s.Status, s.Account, s.Source, strconv.FormatBool(s.Hidden), strconv.FormatBool(s.Archived),
 				s.Parent, s.ParentKind, s.ParentTitle, strings.Join(s.HiddenParts, ","))
 		}
 	}
@@ -569,8 +587,12 @@ func (t *Tracker) updateBuilding() {
 // A session is hidden when its row is. A row the user hid is kept in
 // office.json, so that the session stays hidden when it goes on in a new
 // conversation; a conversation hidden before it was folded under a newer
-// one (when each showed by itself) does not hide the session. It reports
-// whether office.json should be saved. Call with mu held.
+// one (when each showed by itself) does not hide the session. A session
+// archived in the desktop app is hidden too while it does not run and was
+// not used since (archiveSlack): the app brings it back when the user goes
+// on with it there, but not when they do in a terminal or another
+// account's list. It reports whether office.json should be saved. Call
+// with mu held.
 func (t *Tracker) groupSessions() bool {
 	parent := map[string]string{}
 	var find func(id string) string
@@ -623,7 +645,7 @@ func (t *Tracker) groupSessions() bool {
 		r := find(id)
 		members[r] = append(members[r], id)
 	}
-	t.rowOf, t.known, t.parts, t.hiddenG = map[string]string{}, map[string][]string{}, map[string][]string{}, map[string]bool{}
+	t.rowOf, t.known, t.parts, t.hiddenG, t.archivedG = map[string]string{}, map[string][]string{}, map[string][]string{}, map[string]bool{}, map[string]bool{}
 	save := false
 	for r, row := range rows {
 		low := strings.ToLower(row)
@@ -648,6 +670,13 @@ func (t *Tracker) groupSessions() bool {
 			hidden = hidden || t.hiddenS[m] && t.floors.hidRow(m)
 		}
 		t.hiddenG[row] = hidden
+		// By the row alone: two sessions that went on apart from one
+		// conversation are one group, and only the one archived is.
+		if at, ok := t.archived[low]; ok {
+			if i := t.info[row]; !i.live && !i.last.After(at.Add(archiveSlack)) {
+				t.archivedG[row] = true
+			}
+		}
 	}
 	for id := range t.info {
 		row := t.row(id)
@@ -698,8 +727,8 @@ func (t *Tracker) parentOf(row string) (string, string) {
 // folder holds a conversation of it any more (one that only aged out of the
 // newest 200 keeps its number). Never while a config folder could not be
 // listed. Call with mu held: every office poll waits for it, so it looks
-// only in the project's own folders (HasTranscripts) and reads nothing when
-// they are gone.
+// only in the project's own folders and its worktrees' (HasTranscripts,
+// HasTranscriptsUnder) and reads nothing when they are gone.
 func (t *Tracker) vacant(key string) bool {
 	if t.partial || key == "" {
 		return false
@@ -715,5 +744,8 @@ func (t *Tracker) vacant(key string) bool {
 		}
 	}
 	dirs := t.dirPaths()
-	return len(dirs) > 0 && !claude.HasTranscripts(dirs, key)
+	if len(dirs) == 0 || claude.HasTranscripts(dirs, key) {
+		return false
+	}
+	return key == noFolderKey || !claude.HasTranscriptsUnder(dirs, worktreesOf(key))
 }

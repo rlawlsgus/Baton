@@ -40,6 +40,9 @@ const (
 	// plus the delete, so a list read just before its files went cannot
 	// bring it back; if the delete did not happen, it comes back after.
 	forgetFor = time.Minute
+	// archiveSlack: what Claude Code writes in a conversation as the desktop
+	// app archives its session (it stops it) is not using it again.
+	archiveSlack = 2 * time.Minute
 )
 
 // Options set a tracker up.
@@ -74,6 +77,10 @@ type Sources struct {
 	// /clear...; see desktop.Lineage), by id in lower case. The office shows
 	// a session once, as its newest conversation.
 	Later map[string][]string
+	// Archived: the conversations archived in the desktop app, by id in lower
+	// case, and when (see desktop.Archived). The office hides a session
+	// archived there, as the app does, until it runs or is used again.
+	Archived map[string]time.Time
 }
 
 // Dir is a config folder with its conversations and session registry.
@@ -134,9 +141,11 @@ type Floor struct {
 	Last time.Time `json:"last"`
 	// Count is how many conversations of the folder the office knows of
 	// (Sessions lists the newest 40), Shown how many of them are not hidden
-	// one by one; Hidden is the whole floor hidden.
+	// one by one, Archived how many are hidden as archived in the desktop
+	// app (not by the user); Hidden is the whole floor hidden.
 	Count    int           `json:"count"`
 	Shown    int           `json:"shown"`
+	Archived int           `json:"archived,omitempty"`
 	Hidden   bool          `json:"hidden,omitempty"`
 	Sessions []SessionItem `json:"sessions"`
 }
@@ -150,7 +159,10 @@ type SessionItem struct {
 	Status  string    `json:"status,omitempty"` // idle | busy | waiting, while live
 	Account string    `json:"account,omitempty"`
 	Source  string    `json:"source"`           // baton | cli | desktop
-	Hidden  bool      `json:"hidden,omitempty"` // the user hid it (its floor may be hidden as well)
+	Hidden  bool      `json:"hidden,omitempty"` // the user hid it (its floor may be hidden as well), or Archived
+	// Archived: hidden as it was archived in the desktop app (Sources.Archived);
+	// it shows again once it is brought back there, runs or is used again.
+	Archived bool `json:"archived,omitempty"`
 	// Parent is the conversation it came from: the one that started it
 	// (ParentKind "spawn") or the one it is a fork of ("fork"). ParentTitle
 	// is that one's title, when the office knows it.
@@ -202,25 +214,27 @@ type Tracker struct {
 	scanning  bool
 	scanned   bool
 	floors    *floors
-	partial   bool                // Sources.Partial, last look around
-	hiddenS   map[string]bool     // sessions the user hid
-	hiddenF   map[string]bool     // floors (project keys) the user hid
-	parents   map[string]string   // Sources.Parents
-	later     map[string][]string // Sources.Later
+	partial   bool                 // Sources.Partial, last look around
+	hiddenS   map[string]bool      // sessions the user hid
+	hiddenF   map[string]bool      // floors (project keys) the user hid
+	parents   map[string]string    // Sources.Parents
+	later     map[string][]string  // Sources.Later
+	archived  map[string]time.Time // Sources.Archived
 	// The sessions, as groupSessions grouped the conversations: each
 	// conversation's row (the one its session shows as; by id in lower
 	// case), each row's conversations the office knows (newest first) and
-	// its other conversations the user hid, and whether the user hid the
-	// session.
-	rowOf    map[string]string
-	known    map[string][]string
-	parts    map[string][]string
-	hiddenG  map[string]bool
-	building Building
-	bDigest  uint64
-	sessions map[string]*session
-	missing  map[string]time.Time // ids asked for that have nothing to show, and when
-	forgot   map[string]time.Time // conversations being deleted (Forget), and when
+	// its other conversations the user hid, whether the user hid the
+	// session, and whether it is hidden as archived in the desktop app.
+	rowOf     map[string]string
+	known     map[string][]string
+	parts     map[string][]string
+	hiddenG   map[string]bool
+	archivedG map[string]bool
+	building  Building
+	bDigest   uint64
+	sessions  map[string]*session
+	missing   map[string]time.Time // ids asked for that have nothing to show, and when
+	forgot    map[string]time.Time // conversations being deleted (Forget), and when
 }
 
 type foundPath struct {

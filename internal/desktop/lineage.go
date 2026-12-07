@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 // Lineage says which conversations went on in which, as far as the desktop
@@ -33,7 +34,7 @@ func (d *Desk) Lineage() map[string][]string {
 			}
 		}
 	}
-	d.eachRecord(func(h head) {
+	d.eachRecord(func(h head, _ string) {
 		if h.current() == "" {
 			return
 		}
@@ -56,7 +57,7 @@ func (d *Desk) Spawns() map[string]string {
 	}
 	on := map[string]string{} // the app's session id -> the conversation it is on now
 	var spawns []spawn
-	d.eachRecord(func(h head) {
+	d.eachRecord(func(h head, _ string) {
 		cur := strings.ToLower(h.current())
 		if h.SessionID != "" && validID(cur) {
 			on[h.SessionID] = cur
@@ -80,9 +81,38 @@ func (d *Desk) Spawns() map[string]string {
 	return out
 }
 
+// Archived says which conversations the user archived in the desktop app,
+// and when: it maps each conversation of an archived session (in lower case:
+// the one it is on and the earlier ones) to when it was archived (the
+// record's archiveSetAtMs, else when its file was written). Every list of
+// every data folder is read, as by Lineage, and an archive in any of them
+// counts: the latest, when more lists archived it.
+func (d *Desk) Archived() map[string]time.Time {
+	out := map[string]time.Time{}
+	d.eachRecord(func(h head, path string) {
+		if !h.Archived {
+			return
+		}
+		var at time.Time
+		if ms := max(number(h.ArchiveSet), number(h.ArchiveTerm)); ms > 0 {
+			at = time.UnixMilli(ms)
+		} else if fi, err := os.Stat(path); err == nil {
+			at = fi.ModTime()
+		} else {
+			return
+		}
+		for _, c := range append([]string{h.current()}, h.earlier()...) {
+			if c = strings.ToLower(c); validID(c) && at.After(out[c]) {
+				out[c] = at
+			}
+		}
+	})
+	return out
+}
+
 // eachRecord calls fn with every session record in every list of every data
-// folder of the desktop app.
-func (d *Desk) eachRecord(fn func(h head)) {
+// folder of the desktop app, and its file.
+func (d *Desk) eachRecord(fn func(h head, path string)) {
 	dirs, _ := d.allData()
 	for _, data := range dirs {
 		root := filepath.Join(data, sessionsDir)
@@ -103,8 +133,9 @@ func (d *Desk) eachRecord(fn func(h head)) {
 					if e.IsDir() || !strings.HasPrefix(n, "local_") || !strings.HasSuffix(n, ".json") {
 						continue
 					}
-					if h, ok := readHead(filepath.Join(dir, n)); ok {
-						fn(h)
+					p := filepath.Join(dir, n)
+					if h, ok := readHead(p); ok {
+						fn(h, p)
 					}
 				}
 			}
