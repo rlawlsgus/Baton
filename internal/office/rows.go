@@ -587,12 +587,32 @@ func parseNotice(s string) (notice, bool) {
 // case. The window hides a floor by it.
 func ProjectKey(cwd string) string { return projectKey(cwd) }
 
-// projectKey is a project folder's key: one floor per folder, whatever its case.
+// projectKey is a project folder's key: one floor per folder, whatever its
+// case. The conversations started without a folder share one floor.
 func projectKey(cwd string) string {
 	if cwd == "" {
 		return ""
 	}
+	if cwd == noFolderKey || noFolder(cwd) {
+		return noFolderKey
+	}
 	return strings.ToLower(filepath.Clean(cwd))
+}
+
+// noFolderKey is the floor of the conversations started without a folder.
+const noFolderKey = "*no-folder"
+
+// noFolder says whether cwd is a folder the desktop app made for a session
+// started without one (...\scratch-workspaces\<account>\<org>\scratch-<date>-<id>):
+// its name says nothing of the work.
+func noFolder(cwd string) bool {
+	parts := strings.FieldsFunc(filepath.Clean(cwd), func(r rune) bool { return r == '\\' || r == '/' })
+	for _, p := range parts[:max(0, len(parts)-1)] {
+		if strings.EqualFold(p, "scratch-workspaces") {
+			return true
+		}
+	}
+	return false
 }
 
 // folderName is the name a floor shows: the project folder's own name.

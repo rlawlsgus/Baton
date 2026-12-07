@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"time"
 
 	"baton/internal/accounts"
 	"baton/internal/config"
@@ -222,6 +223,7 @@ func (s *Server) officeSources() office.Sources {
 	if cfg, _ := config.Load(p.Config()); cfg.OfficeView != nil {
 		src.HiddenSessions, src.HiddenFloors = cfg.OfficeView.HiddenSessions, cfg.OfficeView.HiddenFloors
 	}
+	src.Parents, src.Later = s.officeLinks()
 	for _, j := range s.cache.journals(p.RunsDir()) {
 		if j.State == run.StateDone || !supervisorAlive(j.SupervisorPID, j.SupervisorCreated) {
 			continue
@@ -230,6 +232,29 @@ func (s *Server) officeSources() office.Sources {
 			TranscriptPath: j.TranscriptPath, Cwd: j.Cwd, Window: j.ConsoleWindow != 0, Started: j.Started})
 	}
 	return src
+}
+
+// spawnsEvery is how often the office reads again which conversations the
+// desktop app started from another, and which went on in which: every record
+// of every list is read.
+const spawnsEvery = 30 * time.Second
+
+// officeLinks is which conversations the desktop app started from another
+// (desktop.Desk.Spawns), and which went on in which (desktop.Desk.Lineage),
+// read again every spawnsEvery.
+func (s *Server) officeLinks() (map[string]string, map[string][]string) {
+	s.mu.Lock()
+	m, l, at := s.spawns, s.lineage, s.spawnsAt
+	s.mu.Unlock()
+	if !at.IsZero() && time.Since(at) < spawnsEvery {
+		return m, l
+	}
+	d := s.desk()
+	m, l = d.Spawns(), d.Lineage()
+	s.mu.Lock()
+	s.spawns, s.lineage, s.spawnsAt = m, l, time.Now()
+	s.mu.Unlock()
+	return m, l
 }
 
 // userName is the name on the user's desk in the office.

@@ -33,6 +33,56 @@ func (d *Desk) Lineage() map[string][]string {
 			}
 		}
 	}
+	d.eachRecord(func(h head) {
+		if h.current() == "" {
+			return
+		}
+		for _, p := range h.earlier() {
+			add(p, h.current())
+		}
+	})
+	return out
+}
+
+// Spawns says which conversations a session of the desktop app's started
+// from another session (its records' spawnedFrom): it maps each conversation
+// of the session started (in lower case) to the conversation the one that
+// started it is on now. Every list of every data folder is read, as by
+// Lineage.
+func (d *Desk) Spawns() map[string]string {
+	type spawn struct {
+		by    string // the app's id of the session that started it
+		convs []string
+	}
+	on := map[string]string{} // the app's session id -> the conversation it is on now
+	var spawns []spawn
+	d.eachRecord(func(h head) {
+		cur := strings.ToLower(h.current())
+		if h.SessionID != "" && validID(cur) {
+			on[h.SessionID] = cur
+		}
+		if by := h.spawner(); by != "" && validID(cur) {
+			spawns = append(spawns, spawn{by: by, convs: append([]string{cur}, h.earlier()...)})
+		}
+	})
+	out := map[string]string{}
+	for _, s := range spawns {
+		parent := on[s.by]
+		if parent == "" {
+			continue // the session that started it is gone
+		}
+		for _, c := range s.convs {
+			if c = strings.ToLower(c); validID(c) && c != parent {
+				out[c] = parent
+			}
+		}
+	}
+	return out
+}
+
+// eachRecord calls fn with every session record in every list of every data
+// folder of the desktop app.
+func (d *Desk) eachRecord(fn func(h head)) {
 	dirs, _ := d.allData()
 	for _, data := range dirs {
 		root := filepath.Join(data, sessionsDir)
@@ -53,16 +103,11 @@ func (d *Desk) Lineage() map[string][]string {
 					if e.IsDir() || !strings.HasPrefix(n, "local_") || !strings.HasSuffix(n, ".json") {
 						continue
 					}
-					h, ok := readHead(filepath.Join(dir, n))
-					if !ok || h.current() == "" {
-						continue
-					}
-					for _, p := range h.earlier() {
-						add(p, h.current())
+					if h, ok := readHead(filepath.Join(dir, n)); ok {
+						fn(h)
 					}
 				}
 			}
 		}
 	}
-	return out
 }

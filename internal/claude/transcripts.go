@@ -31,6 +31,10 @@ type Transcript struct {
 	// written by that one (a copy keeps the rows it copied as they were:
 	// --fork-session, the desktop app's fork).
 	From string `json:"from,omitempty"`
+	// Continues: the conversation it went on from. The desktop app goes on
+	// in a new conversation, from a summary, when one runs out of context,
+	// and the summary names the earlier one's transcript.
+	Continues string `json:"continues,omitempty"`
 
 	asked bool // something was asked in it: a user or assistant row
 }
@@ -306,6 +310,9 @@ func Describe(path string, fi os.FileInfo) Transcript {
 	if from := strings.ToLower(h.firstSession); sessionIDRx.MatchString(from) && !strings.EqualFold(from, t.SessionID) {
 		t.From = from
 	}
+	if c := strings.ToLower(h.continues); sessionIDRx.MatchString(c) && !strings.EqualFold(c, t.SessionID) {
+		t.Continues = c
+	}
 	described.Lock()
 	if described.m == nil || len(described.m) > 20000 {
 		described.m = map[string]describedFile{}
@@ -328,7 +335,9 @@ type row struct {
 	Entrypoint   string `json:"entrypoint"`
 	CustomTitle  string `json:"customTitle"`
 	SessionID    string `json:"sessionId"` // the conversation that wrote the row
-	Message      struct {
+	// IsCompactSummary: the summary a conversation goes on from.
+	IsCompactSummary bool `json:"isCompactSummary"`
+	Message          struct {
 		Role    string          `json:"role"`
 		Content json.RawMessage `json:"content"`
 	} `json:"message"`
@@ -357,6 +366,9 @@ type head struct {
 	// firstSession: the conversation that wrote the first user or assistant
 	// row (see Transcript.From).
 	firstSession string
+	// continues: the conversation the summary it begins with goes on from
+	// (see Transcript.Continues).
+	continues string
 }
 
 // Limits on what is read from the start of a transcript. Rows can be large
@@ -395,6 +407,9 @@ func transcriptHead(path, slug string) head {
 				if r.Type == "custom-title" {
 					h.title, h.titled = r.CustomTitle, true
 				}
+				if r.Type == "user" && r.IsCompactSummary && !h.asked {
+					h.continues = continuedFrom(r.Message.Content)
+				}
 				if (r.Type == "user" || r.Type == "assistant") && !r.IsMeta && !r.IsSidechain {
 					if !h.asked {
 						h.firstSession = r.SessionID
@@ -413,6 +428,20 @@ func transcriptHead(path, slug string) head {
 		}
 	}
 	return h
+}
+
+// continuedRx finds, in a summary to go on from as it is stored, the
+// transcript of the conversation it summarizes: "... read the full
+// transcript at: <folder>\<id>.jsonl".
+var continuedRx = regexp.MustCompile(`transcript at: [^"]*?([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\.jsonl`)
+
+// continuedFrom is the conversation a summary's content goes on from, if it
+// names one.
+func continuedFrom(content json.RawMessage) string {
+	if m := continuedRx.FindSubmatch(content); m != nil {
+		return string(m[1])
+	}
+	return ""
 }
 
 // readRow reads one line; a line longer than max comes back empty (the rest

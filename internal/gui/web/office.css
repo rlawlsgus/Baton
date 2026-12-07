@@ -75,6 +75,7 @@
 .of-srow.on { background: color-mix(in srgb, var(--fbc, var(--accent)) 12%, var(--card)); font-weight: 600; }
 .of-sbtn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 5px 6px 5px 4px; border-radius: 7px; cursor: pointer; }
 .of-spin { width: 14px; flex: none; font-size: 10.5px; text-align: center; color: var(--muted); }
+.of-branch { flex: none; font-size: 11px; color: var(--muted); }
 .of-stitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .of-sago { font-size: 11px; color: var(--muted); white-space: nowrap; flex: none; }
 .of-acc { width: 8px; height: 8px; border-radius: 3px; flex: none; display: inline-block; }

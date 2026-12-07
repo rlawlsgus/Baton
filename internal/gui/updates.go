@@ -70,17 +70,27 @@ func (s *Server) updateViewLocked() *updateView {
 }
 
 func (s *Server) checkUpdate() {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	_, _ = s.fetchUpdate(context.Background())
+	s.mu.Lock()
+	s.upd.busy = false
+	s.mu.Unlock()
+}
+
+// fetchUpdate asks GitHub for the newest release now, and keeps the answer
+// for the window.
+func (s *Server) fetchUpdate(parent context.Context) (update.Release, error) {
+	ctx, cancel := context.WithTimeout(parent, 30*time.Second)
 	defer cancel()
 	rel, err := s.opt.CheckUpdate(ctx)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.upd.at, s.upd.busy = time.Now(), false
+	s.upd.at = time.Now()
 	if err != nil {
 		s.upd.err = err.Error()
-		return
+		return update.Release{}, err
 	}
 	s.upd.rel, s.upd.err = &rel, ""
+	return rel, nil
 }
 
 // apiUpdateCheck asks GitHub now.
@@ -102,10 +112,12 @@ func (s *Server) apiUpdateCheck(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, v)
 }
 
-// apiUpdateInstall installs the newer release and reopens baton. Like the
-// uninstall it waits until no session runs: their baton.exe is replaced.
+// apiUpdateInstall installs the newest release and reopens baton. It asks
+// GitHub first: what the window last heard can be hours old, and a release
+// out since then is the one to install. Like the uninstall it waits until no
+// session runs: their baton.exe is replaced.
 func (s *Server) apiUpdateInstall(w http.ResponseWriter, r *http.Request) {
-	if s.opt.Update == nil {
+	if s.opt.Update == nil || s.opt.CheckUpdate == nil {
 		fail(w, http.StatusNotImplemented, "no_update", "not available", "")
 		return
 	}
@@ -114,20 +126,30 @@ func (s *Server) apiUpdateInstall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	rel := s.upd.rel
-	if rel == nil || update.Compare(rel.Version, s.opt.Version) <= 0 || s.upd.installing {
+	if s.upd.installing {
 		s.mu.Unlock()
-		fail(w, http.StatusConflict, "no_update", "there is no newer baton to install", "")
+		fail(w, http.StatusConflict, "installing", "an update is already being installed", "")
 		return
 	}
 	s.upd.installing = true
 	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.upd.installing = false
+		s.mu.Unlock()
+	}()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	app, err := s.opt.Update(ctx, *rel)
-	s.mu.Lock()
-	s.upd.installing = false
-	s.mu.Unlock()
+	rel, err := s.fetchUpdate(ctx)
+	if err != nil {
+		fail(w, http.StatusBadGateway, "update_check", err.Error(), "")
+		return
+	}
+	if update.Compare(rel.Version, s.opt.Version) <= 0 {
+		fail(w, http.StatusConflict, "no_update", "there is no newer baton to install", "")
+		return
+	}
+	app, err := s.opt.Update(ctx, rel)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "update", err.Error(), "")
 		return

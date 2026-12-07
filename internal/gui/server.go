@@ -156,9 +156,15 @@ type Server struct {
 	changes    map[string]*changesEntry // git changes of running sessions, by run id
 	upd        updateState
 	office     *office.Tracker // made when the office is first looked at
-	closed     bool
-	deskSt     deskState  // the desktop app feature, for the state poll
-	deskMu     sync.Mutex // one pass over the desktop app's lists at a time
+	// spawns and lineage: which conversations the desktop app started from
+	// another, and which ones went on in which (officeLinks), and when that
+	// was read.
+	spawns   map[string]string
+	lineage  map[string][]string
+	spawnsAt time.Time
+	closed   bool
+	deskSt   deskState  // the desktop app feature, for the state poll
+	deskMu   sync.Mutex // one pass over the desktop app's lists at a time
 	// asks: what the window asks Claude Code for of accounts' plan usage
 	// (usage.go), under mu. turnFiles: the conversation files watchTurns
 	// follows (its goroutine alone).

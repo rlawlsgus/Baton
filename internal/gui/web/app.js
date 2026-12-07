@@ -285,6 +285,7 @@ const T = {
     office_floor_sessions: '세션 {n}개', office_floor_session1: '세션 1개', office_active_now: '지금 활동 중', office_quiet_more: '오래 쉰 층 {n}개 더 보기', office_quiet_more1: '오래 쉰 층 1개 더 보기', office_quiet_less: '오래 쉰 층 접기',
     office_popout: '따로 띄우기', office_popout_tip: '사무실만 별도 창으로 띄웁니다. 다른 모니터에 두고 보기 좋습니다.',
     office_history: '지난 기록', office_untitled: '제목 없는 세션 · {id}',
+    office_no_folder: '폴더 없음', office_forked_from: '포크한 원본: {t}', office_spawned_by: '이 세션을 시작한 세션: {t}',
     office_zoom_in: '확대', office_zoom_out: '축소', office_zoom_reset: '원래대로', office_hint: '드래그로 이동 · 휠로 확대 · 더블클릭으로 원위치', office_lift: '{dir} {n}F',
     office_empty_title: '아직 출근한 Claude가 없어요', office_empty_body: 'Claude Code로 대화를 시작하면 여기서 일하는 모습이 보입니다.',
     office_off_title: '사무실이 닫혀 있습니다', office_off: '설정에서 ‘사무실 보기’를 켜면 다시 열립니다.',
@@ -789,6 +790,7 @@ const T = {
     office_floor_sessions: '{n} sessions', office_floor_session1: '1 session', office_active_now: 'active now', office_quiet_more: '{n} quiet floors', office_quiet_more1: '1 quiet floor', office_quiet_less: 'Hide quiet floors',
     office_popout: 'Pop out', office_popout_tip: 'Opens the office alone in a window of its own, handy on another screen.',
     office_history: 'history', office_untitled: 'Untitled session · {id}',
+    office_no_folder: 'No folder', office_forked_from: 'Forked from: {t}', office_spawned_by: 'Started by: {t}',
     office_zoom_in: 'Zoom in', office_zoom_out: 'Zoom out', office_zoom_reset: 'Reset the view', office_hint: 'Drag to move · wheel to zoom · double-click to reset', office_lift: '{dir} {n}F',
     office_empty_title: 'No Claude has clocked in yet', office_empty_body: 'Start a conversation in Claude Code and you will see it at work here.',
     office_off_title: 'The office is closed', office_off: 'Turn on “Show the office” in Settings to open it again.',
@@ -3401,22 +3403,31 @@ function updateCard(st) {
     status ? h('p', { class: 'small' }, status) : null,
     u.newer && u.notes ? h('details', { class: 'mt6' }, h('summary', { text: t('upd_notes') }), h('pre', { class: 'out', text: u.notes })) : null,
     h('div', { class: 'actions start mt12' },
-      u.newer ? h('button', { class: 'btn primary', text: t('upd_go', { v: u.latest }), disabled: u.installing, onclick: () => confirmUpdate(st) }) : null,
+      u.newer ? h('button', { class: 'btn primary', text: t('upd_go', { v: u.latest }), disabled: u.installing || u.checking || S.ui.updChecking, onclick: updateNow }) : null,
       check,
       u.page && u.newer ? h('button', { class: 'btn ghost', text: t('upd_page'), onclick: () => api('open', { what: 'release' }).catch(showError) }) : null),
     h('label', { class: 'check mt12' }, h('input', { type: 'checkbox', checked: st.config.check_updates, onchange: (e) => setConfig('check_updates', e.target.checked) }),
       h('span', { class: 'small', text: t('set_upd') })));
 }
 
-function confirmUpdate(st) {
-  const u = st.update;
+// updateNow checks for updates first, so the newest release is the one offered: what the window
+// last heard can be hours old. The install checks again and installs the newest it finds.
+async function updateNow() {
+  S.ui.updChecking = true; render();
+  let u;
+  try { u = await api('update/check', {}); } catch (e) { showError(e); } finally { S.ui.updChecking = false; }
+  await refresh(); render();
+  if (u && u.newer && !u.error) confirmUpdate(S.state, u);
+}
+
+function confirmUpdate(st, u) {
   const err = h('div', { class: 'err' });
   const go = h('button', { class: 'btn primary', text: t('upd_go', { v: u.latest }), onclick: async () => {
     go.disabled = true;
     err.replaceChildren(h('span', { class: 'muted' }, h('span', { class: 'spin' }), ' ', t('upd_installing')));
     try {
-      await api('update/install', {});
-      err.replaceChildren(h('span', { text: t('upd_done', { v: u.latest }) }));
+      const done = await api('update/install', {});
+      err.replaceChildren(h('span', { text: t('upd_done', { v: done.version || u.latest }) }));
     } catch (e) {
       err.textContent = e.code === 'sessions_running' ? t('upd_err_sessions') : e.code === 'windows_open' ? t('upd_err_windows') : t('upd_failed', { e: errText(e) });
       go.disabled = false;

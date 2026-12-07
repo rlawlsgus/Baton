@@ -50,3 +50,26 @@ func TestLineage(t *testing.T) {
 		}
 	}
 }
+
+// A session the desktop app started from another names it in spawnedFrom:
+// each of its conversations (the one it is on and the earlier ones) has the
+// conversation the one that started it is on now as its parent, whichever
+// account's list either is in. A starter that is gone, or a spawnedFrom of
+// another shape, says nothing.
+func TestSpawns(t *testing.T) {
+	r := newRig(t)
+	id := func(n byte) string { return "d0000000-0000-4000-8000-00000000000" + string(n) }
+	r.writeJSON(filepath.Join(r.placeDir(keyA), "local_p.json"), map[string]any{"sessionId": "local_p", "cliSessionId": id('1'),
+		"priorCliSessionIds": []string{id('0')}})
+	r.writeJSON(filepath.Join(r.placeDir(keyB), "local_c.json"), map[string]any{"sessionId": "local_c", "cliSessionId": id('3'),
+		"priorCliSessionIds": []string{id('2')}, "spawnedFrom": map[string]any{"sessionId": "local_p", "taskId": "t1", "sideSession": true}})
+	r.writeJSON(filepath.Join(r.placeDir(keyA), "local_g.json"), map[string]any{"sessionId": "local_g", "cliSessionId": id('4'),
+		"spawnedFrom": map[string]any{"sessionId": "local_gone"}})
+	r.writeJSON(filepath.Join(r.placeDir(keyA), "local_odd.json"), map[string]any{"sessionId": "local_odd", "cliSessionId": id('5'),
+		"spawnedFrom": "local_p"})
+	got := r.d.Spawns()
+	want := map[string]string{id('3'): id('1'), id('2'): id('1')}
+	if len(got) != len(want) || got[id('3')] != id('1') || got[id('2')] != id('1') {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}

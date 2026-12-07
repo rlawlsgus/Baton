@@ -1955,7 +1955,7 @@
     els.title.hidden = !v;
     if (v) {
       els.title.replaceChildren(floorBadge(v.floor, 'big'),
-        h('div', { class: 'of-title-text' }, h('b', { text: baseName(v.path) || '—', title: v.path || '' }),
+        h('div', { class: 'of-title-text' }, h('b', { text: (v.no_folder ? t('office_no_folder') : baseName(v.path)) || '—', title: v.no_folder ? '' : v.path || '' }),
           h('span', { text: v.title || t('office_untitled', { id: short(v.id) }), title: v.title || '' })));
     }
     const live = v && v.live && !notice;
@@ -2018,7 +2018,8 @@
     const at = Date.now();
     for (const c of changes) pend.set(c.key, { hidden: c.hidden, at });
     renderSide(); renderStage();
-    const req = body || { changes: changes.map((c) => (c.session ? { session: c.session, hidden: c.hidden } : { floor: c.floor, hidden: c.hidden })) };
+    // A session goes with its other conversations the user hid (parts).
+    const req = body || { changes: changes.flatMap((c) => (c.session ? [c.session, ...(c.parts || [])].map((id) => ({ session: id, hidden: c.hidden })) : [{ floor: c.floor, hidden: c.hidden }])) };
     Promise.resolve(opts.hide ? opts.hide(req) : null).catch((e) => {
       for (const c of changes) if (pend.get(c.key) && pend.get(c.key).at === at) pend.delete(c.key);
       renderSide(); renderStage();
@@ -2032,7 +2033,7 @@
       if (!follow && view && view.id === s.id) setFollow(true);
       return;
     }
-    const ch = [{ key: 's:' + s.id, session: s.id, hidden: false }];
+    const ch = [{ key: 's:' + s.id, session: s.id, parts: s.hidden_parts, hidden: false }];
     if (offF(f)) {
       // One conversation of a hidden floor: the floor shows again with just it.
       ch.push({ key: 'f:' + f.floor, floor: f.path, hidden: false });
@@ -2049,7 +2050,7 @@
       return;
     }
     const ch = [{ key: 'f:' + f.floor, floor: f.path, hidden: false }];
-    for (const s of f.sessions || []) if (offS(s)) ch.push({ key: 's:' + s.id, session: s.id, hidden: false });
+    for (const s of f.sessions || []) if (offS(s)) ch.push({ key: 's:' + s.id, session: s.id, parts: s.hidden_parts, hidden: false });
     setHidden(ch);
   }
   function unhideAll() {
@@ -2069,8 +2070,8 @@
     // Only what is drawn counts (the times through their "ago" texts, every
     // 30 s): a busy floor's times change with every poll, and a rebuild
     // loses a click under way and the scroll of a long session list.
-    const drawn = (b.floors || []).map((f) => [f.floor, f.name, f.path, f.live, f.busy, f.count, f.shown, f.hidden, Date.parse(f.last) > Date.now() - 3 * 86400e3,
-      (f.sessions || []).map((s) => [s.id, s.title, s.live, s.status, s.account, s.hidden])]);
+    const drawn = (b.floors || []).map((f) => [f.floor, f.name, f.path, f.no_folder, f.live, f.busy, f.count, f.shown, f.hidden, Date.parse(f.last) > Date.now() - 3 * 86400e3,
+      (f.sessions || []).map((s) => [s.id, s.title, s.live, s.status, s.account, s.hidden, s.parent, s.parent_kind, s.parent_title, s.hidden_parts])]);
     const key = JSON.stringify([drawn, view && view.id, view && view.floor, pinned, follow, [...openFloors], [...closedFloors], quietOpen, hiddenOpen,
       [...pend].map(([k, p]) => k + p.hidden), langOf(), Math.floor(Date.now() / 30000)]);
     if (key === sideKey) return;
@@ -2155,7 +2156,7 @@
     if (fOff) parts.push(t('office_floor_off'));
     else if (hid) parts.push(t('office_hidden_n', { n: hid }));
     parts.push(f.busy || f.live ? t('office_active_now') : ago(f.last));
-    const name = f.name || baseName(f.path);
+    const name = floorName(f);
     const chk = h('input', { type: 'checkbox', class: 'of-chk', checked: state === 'on', 'aria-label': t('office_show_floor', { name }),
       title: t('office_show_tip'), onchange: () => toggleFloor(f, state) });
     chk.indeterminate = state === 'mixed'; // a property only: h() sets attributes
@@ -2166,26 +2167,74 @@
     return h('div', { class: 'of-floor' + (cur ? ' cur' : '') + (open ? ' open' : '') + (floorOn(f) ? '' : ' off') },
       h('div', { class: 'of-floor-head', 'data-key': 'f:' + f.floor },
         chk,
-        h('button', { class: 'of-floor-btn', type: 'button', title: f.path || '', 'aria-expanded': String(!!open), onclick: () => clickFloor(f, cur, open) },
+        h('button', { class: 'of-floor-btn', type: 'button', title: f.no_folder ? '' : f.path || '', 'aria-expanded': String(!!open), onclick: () => clickFloor(f, cur, open) },
           floorBadge(f.floor),
           h('span', { class: 'of-fname' }, h('b', { text: name }), h('span', { class: 'of-fsub', text: parts.join(' · '), title: parts.join(' · ') })),
           h('span', { class: 'of-dot' + (f.live ? ' on' : '') + (f.busy ? ' busy' : '') }))),
-      open && ss.length ? h('div', { class: 'of-sess', 'data-floor': String(f.floor) }, ss.map((s) => sessionRow(f, s))) : null);
+      open && ss.length ? h('div', { class: 'of-sess', 'data-floor': String(f.floor) }, sessionTree(ss).map(([s, depth]) => sessionRow(f, s, depth))) : null);
   }
-  function sessionRow(f, s) {
+  // floorName: the project folder's name, or that the conversations were started without one.
+  function floorName(f) { return f.no_folder ? t('office_no_folder') : f.name || baseName(f.path); }
+  // sessionTree orders a floor's conversations as a tree: each one right under the one it came from
+  // (a fork's original, or the session that started it), at depth + 1. A tree goes where its most
+  // recent conversation puts it; one whose parent is not listed starts a tree of its own.
+  function sessionTree(ss) {
+    const listed = new Set(ss.map((s) => s.id));
+    const kids = new Map(), roots = [];
+    for (const s of ss) {
+      if (s.parent && s.parent !== s.id && listed.has(s.parent)) {
+        if (!kids.has(s.parent)) kids.set(s.parent, []);
+        kids.get(s.parent).push(s);
+      } else roots.push(s);
+    }
+    const lastOf = new Map();
+    const latest = (s, seen) => {
+      if (lastOf.has(s.id)) return lastOf.get(s.id);
+      let at = Date.parse(s.last) || 0;
+      if (s.live) at = Infinity;
+      seen.add(s.id);
+      for (const c of kids.get(s.id) || []) if (!seen.has(c.id)) at = Math.max(at, latest(c, seen));
+      lastOf.set(s.id, at);
+      return at;
+    };
+    for (const s of ss) latest(s, new Set());
+    const byLatest = (p, q) => lastOf.get(q.id) - lastOf.get(p.id);
+    const out = [], done = new Set();
+    const walk = (s, depth) => {
+      if (done.has(s.id)) return;
+      done.add(s.id);
+      out.push([s, depth]);
+      for (const c of (kids.get(s.id) || []).slice().sort(byLatest)) walk(c, depth + 1);
+    };
+    for (const r of roots.slice().sort(byLatest)) walk(r, 0);
+    for (const s of ss) walk(s, 0); // a loop of parents
+    return out;
+  }
+  // parentText says where a conversation came from, for its tooltip ('' when from nowhere).
+  function parentText(s) {
+    if (!s.parent) return '';
+    const name = s.parent_title || t('office_untitled', { id: short(s.parent) });
+    return t(s.parent_kind === 'fork' ? 'office_forked_from' : 'office_spawned_by', { t: name });
+  }
+  function sessionRow(f, s, depth) {
     const viewing = view && view.id === s.id;
     const on = sessOn(f, s);
     const title = s.title || t('office_untitled', { id: short(s.id) });
     const acc = s.account ? h('span', { class: 'of-acc', title: s.account }) : null;
     if (acc) acc.style.background = accountColor(s.account);
-    return h('div', { class: 'of-srow' + (viewing ? ' on' : '') + (on ? '' : ' off'), 'data-key': 's:' + s.id },
+    const from = parentText(s);
+    const row = h('div', { class: 'of-srow' + (viewing ? ' on' : '') + (on ? '' : ' off'), 'data-key': 's:' + s.id },
       h('input', { type: 'checkbox', class: 'of-chk', checked: on, 'aria-label': t('office_show_s', { name: title }), title: t('office_show_tip'),
         onchange: () => toggleSession(f, s) }),
-      h('button', { class: 'of-sbtn', type: 'button', title: title + (s.account ? ' · ' + s.account : ''), 'aria-current': viewing ? 'true' : null, onclick: () => pin(s.id) },
+      h('button', { class: 'of-sbtn', type: 'button', title: title + (s.account ? ' · ' + s.account : '') + (from ? '\n' + from : ''), 'aria-current': viewing ? 'true' : null, onclick: () => pin(s.id) },
         h('span', { class: 'of-spin', text: viewing ? (follow ? '▶' : '📌') : '' }),
+        from ? h('span', { class: 'of-branch', text: '↳', title: from }) : null,
         h('span', { class: 'of-stitle', text: title }),
         acc,
         s.live ? h('span', { class: 'of-dot on' + (s.status === 'busy' ? ' busy' : '') }) : h('span', { class: 'of-sago', text: ago(s.last) })));
+    // Each level of the tree a step further in (the deepest kept in reach).
+    if (depth) row.style.paddingLeft = (6 + 14 * Math.min(depth, 4)) + 'px';
+    return row;
   }
   function clickFloor(f, cur, open) {
     if (cur) {
@@ -2238,7 +2287,7 @@
       const state = v.run_state ? t('run_' + v.run_state) + (v.status ? ' · ' + t('cl_' + v.status) : '')
         : v.status ? (v.live ? t('cl_' + v.status) : t('office_history')) : v.live ? 'LIVE' : t('office_history');
       fill(els.facts,
-        row(t('office_f_project'), h('span', { class: 'mono', text: v.path || '—', title: v.path || '' })),
+        row(t('office_f_project'), v.no_folder ? h('span', { text: t('office_no_folder'), title: v.path || '' }) : h('span', { class: 'mono', text: v.path || '—', title: v.path || '' })),
         row(t('office_f_session'), h('span', { class: 'mono', text: short(v.id), title: v.id })),
         row(t('office_f_account'), v.account ? acc : null, v.account || t('office_no_account')),
         row(t('office_f_state'), state),

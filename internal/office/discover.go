@@ -30,6 +30,8 @@ type sessionInfo struct {
 	started     time.Time
 	last        time.Time // when it last wrote or changed status
 	floor       int
+	from        string // the conversation it is a fork of (claude.Transcript.From)
+	continues   string // the conversation it went on from (claude.Transcript.Continues)
 }
 
 // source is what runs the conversation: baton (a baton session, or an
@@ -138,7 +140,8 @@ func (t *Tracker) discover(now time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.dirs, t.accounts, t.partial = src.Dirs, src.Accounts, src.Partial
-	t.hiddenS, t.hiddenF = setOf(src.HiddenSessions, nil), setOf(src.HiddenFloors, projectKey)
+	t.hiddenS, t.hiddenF = setOf(src.HiddenSessions, strings.ToLower), setOf(src.HiddenFloors, projectKey)
+	t.parents, t.later = src.Parents, src.Later
 	// /clear (or /resume) in a running Claude Code: its process, or its
 	// baton session, holds another conversation now.
 	for k, id := range procs {
@@ -174,7 +177,7 @@ func (t *Tracker) discover(now time.Time) {
 		}
 		i := get(c.SessionID)
 		i.title, i.firstPrompt, i.cwd, i.path, i.entry, i.last = c.Title, c.FirstPrompt, c.Cwd, c.Path, c.Source, c.Modified
-		i.account = t.accountOf(c.ConfigDir)
+		i.account, i.from, i.continues = t.accountOf(c.ConfigDir), c.From, c.Continues
 	}
 	for id, e := range live {
 		i := get(id)
@@ -217,7 +220,7 @@ func (t *Tracker) discover(now time.Time) {
 		// A conversation watched but not in the list (an old one asked for
 		// by id) keeps what was learnt of it when it was attached.
 		if s := t.sessions[id]; s != nil && i.cwd == "" {
-			i.title, i.firstPrompt, i.cwd = s.info.title, s.info.firstPrompt, s.info.cwd
+			i.title, i.firstPrompt, i.cwd, i.from, i.continues = s.info.title, s.info.firstPrompt, s.info.cwd, s.info.from, s.info.continues
 			if i.entry == "" {
 				i.entry = s.info.entry
 			}
@@ -261,14 +264,25 @@ func setOf(list []string, key func(string) string) map[string]bool {
 	return m
 }
 
-// hidden says whether the user hid a conversation from the office, by itself
-// or with its floor. Call with mu held.
+// hidden says whether the user hid a conversation from the office: its
+// session, by itself or with the floor it shows on. Call with mu held.
 func (t *Tracker) hidden(id string) bool {
-	if t.hiddenS[id] {
+	row := t.row(id)
+	if t.hiddenG[row] || t.hiddenS[strings.ToLower(id)] {
 		return true
 	}
-	i := t.info[id]
+	i := t.info[row]
 	return i != nil && t.hiddenF[projectKey(i.cwd)]
+}
+
+// row is the conversation the session of id shows as (see groupSessions):
+// id itself when it is the session's only one, or the office knows none of
+// its session.
+func (t *Tracker) row(id string) string {
+	if r := t.rowOf[strings.ToLower(id)]; r != "" {
+		return r
+	}
+	return id
 }
 
 // transcriptOf finds a conversation's transcript: the one its baton session
@@ -349,8 +363,8 @@ func (t *Tracker) updateFollow(now time.Time) {
 	}
 	var busy, newest string
 	for id, i := range t.info {
-		if t.hidden(id) {
-			continue
+		if t.row(id) != id || t.hidden(id) {
+			continue // a session is followed as the conversation it shows as
 		}
 		if i.busy() && (busy == "" || newer(id, busy)) {
 			busy = id
@@ -428,7 +442,7 @@ func (t *Tracker) describe(id string) (sessionInfo, bool) {
 	}
 	c := claude.Describe(p, fi)
 	i := sessionInfo{id: id, title: c.Title, firstPrompt: c.FirstPrompt, cwd: c.Cwd, path: p, entry: c.Source,
-		last: fi.ModTime(), account: t.accountOf(p)}
+		last: fi.ModTime(), account: t.accountOf(p), from: c.From, continues: c.Continues}
 	if k := projectKey(i.cwd); k != "" {
 		if t.floors.of(k) == 0 && (t.floors.begun || t.scanned) && t.floors.number(map[string]time.Time{k: i.last}, t.vacant) {
 			_ = t.floors.save()
@@ -449,7 +463,11 @@ func (t *Tracker) updateBuilding() {
 	}
 	byKey := map[string]*floor{}
 	oldest := map[string]time.Time{}
+	saveFloors := t.groupSessions()
 	for id, i := range t.info {
+		if t.row(id) != id {
+			continue // a session shows once, as its row
+		}
 		k := projectKey(i.cwd)
 		if k == "" {
 			continue
@@ -457,12 +475,19 @@ func (t *Tracker) updateBuilding() {
 		f := byKey[k]
 		if f == nil {
 			f = &floor{Floor: Floor{Name: folderName(i.cwd), Path: i.cwd}}
+			if k == noFolderKey {
+				f.Name, f.NoFolder = "", true
+			}
 			byKey[k] = f
 		}
-		item := SessionItem{ID: id, Title: i.shownTitle(), Last: utc(i.last), Live: i.live, Account: i.account, Source: i.source(),
-			Hidden: t.hiddenS[id]}
+		item := SessionItem{ID: id, Title: t.sessionTitle(id), Last: utc(i.last), Live: i.live, Account: i.account, Source: i.source(),
+			Hidden: t.hiddenG[id], HiddenParts: t.parts[id]}
 		if i.live {
 			item.Status = i.status
+		}
+		item.Parent, item.ParentKind = t.parentOf(id)
+		if p := t.info[item.Parent]; p != nil {
+			item.ParentTitle = t.sessionTitle(item.Parent)
 		}
 		f.Count++
 		if !item.Hidden {
@@ -480,8 +505,10 @@ func (t *Tracker) updateBuilding() {
 		}
 	}
 	// The very first time, wait for the conversation list: the floors are
-	// numbered by age, the oldest project on 1F.
-	if (t.scanned || t.floors.begun) && t.floors.number(oldest, t.vacant) {
+	// numbered by age, the oldest project on 1F. The floors each folderless
+	// conversation had before they shared one become that one.
+	folded := t.floors.fold(noFolderKey, func(k string) bool { return k != noFolderKey && noFolder(k) })
+	if (t.scanned || t.floors.begun) && t.floors.number(oldest, t.vacant) || folded || saveFloors {
 		_ = t.floors.save()
 	}
 	list := make([]Floor, 0, len(byKey))
@@ -522,13 +549,148 @@ func (t *Tracker) updateBuilding() {
 		w(strconv.Itoa(f.Floor), f.Name, f.Path, strconv.FormatBool(f.Live), strconv.FormatBool(f.Busy),
 			strconv.Itoa(f.Count), strconv.Itoa(f.Shown), strconv.FormatBool(f.Hidden))
 		for _, s := range f.Sessions {
-			w(s.ID, s.Title, strconv.FormatBool(s.Live), s.Status, s.Account, s.Source, strconv.FormatBool(s.Hidden))
+			w(s.ID, s.Title, strconv.FormatBool(s.Live), s.Status, s.Account, s.Source, strconv.FormatBool(s.Hidden),
+				s.Parent, s.ParentKind, s.ParentTitle, strings.Join(s.HiddenParts, ","))
 		}
 	}
 	if d := h.Sum64(); d != t.bDigest {
 		t.bDigest, t.dirty = d, true
 	}
 	t.building = Building{Total: len(list), Floors: list}
+}
+
+// groupSessions groups the conversations of one session: the ones it went
+// on in, as the desktop app's lists and baton's index say (Sources.Later)
+// and as a conversation that begins with a summary says (continues). Only
+// those join two, never a name; a chain through a conversation no longer
+// known still joins. A session shows as its row: the conversation of it
+// that runs (the newest, if more do), else its newest.
+//
+// A session is hidden when its row is. A row the user hid is kept in
+// office.json, so that the session stays hidden when it goes on in a new
+// conversation; a conversation hidden before it was folded under a newer
+// one (when each showed by itself) does not hide the session. It reports
+// whether office.json should be saved. Call with mu held.
+func (t *Tracker) groupSessions() bool {
+	parent := map[string]string{}
+	var find func(id string) string
+	find = func(id string) string {
+		p, ok := parent[id]
+		if !ok || p == id {
+			parent[id] = id
+			return id
+		}
+		root := find(p)
+		parent[id] = root
+		return root
+	}
+	union := func(a, b string) {
+		a, b = strings.ToLower(a), strings.ToLower(b)
+		if a == "" || b == "" {
+			return
+		}
+		if ra, rb := find(a), find(b); ra != rb {
+			parent[ra] = rb
+		}
+	}
+	for from, tos := range t.later {
+		for _, to := range tos {
+			union(from, to)
+		}
+	}
+	for id, i := range t.info {
+		find(strings.ToLower(id))
+		union(i.continues, id)
+	}
+	better := func(a, b *sessionInfo) bool { // a shows the session rather than b
+		switch {
+		case a.live != b.live:
+			return a.live
+		case !a.last.Equal(b.last):
+			return a.last.After(b.last)
+		}
+		return a.id > b.id
+	}
+	rows := map[string]string{} // a group's root -> its row
+	for id, i := range t.info {
+		r := find(strings.ToLower(id))
+		if cur, ok := rows[r]; !ok || better(i, t.info[cur]) {
+			rows[r] = id
+		}
+	}
+	members := map[string][]string{} // a group's root -> every conversation of it
+	for id := range parent {
+		r := find(id)
+		members[r] = append(members[r], id)
+	}
+	t.rowOf, t.known, t.parts, t.hiddenG = map[string]string{}, map[string][]string{}, map[string][]string{}, map[string]bool{}
+	save := false
+	for r, row := range rows {
+		low := strings.ToLower(row)
+		var parts []string
+		for _, m := range members[r] {
+			t.rowOf[m] = row
+			if m != low && t.hiddenS[m] {
+				parts = append(parts, m)
+			}
+		}
+		if len(parts) > 0 {
+			sort.Strings(parts)
+			t.parts[row] = parts
+		}
+		hidden := t.hiddenS[low]
+		// Only once the conversation list was read: before, a session's
+		// newer conversations may not be known yet.
+		if hidden && t.scanned && t.floors.hideRow(low) {
+			save = true
+		}
+		for _, m := range members[r] {
+			hidden = hidden || t.hiddenS[m] && t.floors.hidRow(m)
+		}
+		t.hiddenG[row] = hidden
+	}
+	for id := range t.info {
+		row := t.row(id)
+		t.known[row] = append(t.known[row], id)
+	}
+	for _, ids := range t.known {
+		sort.Slice(ids, func(a, b int) bool { return t.info[ids[a]].last.After(t.info[ids[b]].last) })
+	}
+	return save
+}
+
+// sessionTitle is the name the session of row shows by: its row's, else the
+// newest one of its other conversations has. Call with mu held.
+func (t *Tracker) sessionTitle(row string) string {
+	for _, id := range t.known[row] {
+		if s := t.info[id].shownTitle(); s != "" {
+			return s
+		}
+	}
+	if i := t.info[row]; i != nil {
+		return i.shownTitle()
+	}
+	return ""
+}
+
+// parentOf is the session the session of row came from, as its row, and
+// how: the one that started it ("spawn"), else the one it is a fork of
+// ("fork"). Its conversations are asked, newest first: the desktop app
+// names the one that started a session in the conversations of the record
+// it was started with only. Never one of its own. Call with mu held.
+func (t *Tracker) parentOf(row string) (string, string) {
+	for _, kind := range []string{"spawn", "fork"} {
+		for _, id := range t.known[row] {
+			p := strings.ToLower(t.info[id].from)
+			if kind == "spawn" {
+				p = strings.ToLower(t.parents[strings.ToLower(id)])
+			}
+			if p != "" && !strings.EqualFold(t.row(p), row) {
+				return t.row(p), kind
+			}
+		}
+	}
+	return "", ""
 }
 
 // vacant says whether a floor number can go to a new project: its folder is

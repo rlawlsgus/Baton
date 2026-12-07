@@ -61,6 +61,26 @@ func TestFoldParts(t *testing.T) {
 	}
 }
 
+// A conversation that begins with a summary of another (wentOn) folds that
+// one under it, as the desktop app's records do; the same link twice, or to
+// itself, adds nothing.
+func TestFoldWentOn(t *testing.T) {
+	at := func(m int) time.Time { return time.Date(2026, 12, 7, 12, m, 0, 0, time.UTC) }
+	list := []conversationView{{SessionID: "n3", Modified: at(30)}, {SessionID: "n2", Modified: at(20)}, {SessionID: "x", Modified: at(15)},
+		{SessionID: "n1", Modified: at(10)}}
+	later := map[string][]string{"n1": {"n2"}}
+	wentOn(later, "N2", "n3")
+	wentOn(later, "n2", "N3")
+	wentOn(later, "n3", "n3")
+	if len(later) != 2 || len(later["n2"]) != 1 {
+		t.Fatalf("later %v", later)
+	}
+	got := foldParts(list, later)
+	if len(got) != 2 || got[0].SessionID != "n3" || len(got[0].Earlier) != 2 || got[0].Earlier[0].Part != partEarlier {
+		t.Fatalf("folded %+v", got)
+	}
+}
+
 // With no conversation on this PC the folded list is [], never null: the
 // window reads null as not read yet and asked again at once, over and over,
 // redrawing the Sessions tab on every answer (0.14.0 to 0.15.0).

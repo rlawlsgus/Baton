@@ -14,6 +14,16 @@ const (
 	partBranch   = "branch"   // the session went on apart from an earlier part, in another list of the desktop app
 )
 
+// wentOn adds to later (see desktop.Lineage) that the session of from went
+// on in to: a conversation that begins with a summary of from says so
+// (claude.Transcript.Continues).
+func wentOn(later map[string][]string, from, to string) {
+	from, to = strings.ToLower(from), strings.ToLower(to)
+	if from != "" && to != "" && from != to && !slices.Contains(later[from], to) {
+		later[from] = append(later[from], to)
+	}
+}
+
 // foldParts folds the conversations of one session under one row, as the
 // desktop app shows a session once: the ones it went on from (later, see
 // desktop.Lineage), copies (a copy's first rows are its source's), and

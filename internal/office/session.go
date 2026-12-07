@@ -956,7 +956,8 @@ type View struct {
 	Floor        int         `json:"floor"`
 	Title        string      `json:"title"`
 	Path         string      `json:"path"`
-	Source       string      `json:"source"` // baton | cli | desktop
+	NoFolder     bool        `json:"no_folder,omitempty"` // started without a folder (Path is one the desktop app made)
+	Source       string      `json:"source"`              // baton | cli | desktop
 	Account      string      `json:"account"`
 	AccountIndex int         `json:"account_index"` // the account's place in accounts.json, from 0; -1: no account
 	RunID        string      `json:"run_id,omitempty"`
@@ -1086,6 +1087,7 @@ func (s *session) refresh(now time.Time, accountIndex func(string) int, me strin
 	if v.Path == "" {
 		v.Path = s.cwd
 	}
+	v.NoFolder = v.Path != "" && noFolder(v.Path)
 	switch {
 	case info.regName != "":
 		v.Title = info.regName

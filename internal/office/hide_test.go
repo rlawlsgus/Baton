@@ -286,8 +286,12 @@ func TestFloorsReuseAVacantNumber(t *testing.T) {
 	if asked["pa"] != 0 || asked["pb"] != 1 || asked["pc"] != 1 || asked["pe"] != 0 {
 		t.Fatalf("asked %v", asked)
 	}
-	// No vacant number left: on top, each candidate asked about once.
-	if !f.number(map[string]time.Time{"pg": now}, vacant) || f.of("pg") != 6 || asked["pe"] != 1 {
+	// No vacant number left: the one nobody holds (4), then on top, each
+	// candidate asked about once.
+	if !f.number(map[string]time.Time{"pg": now}, vacant) || f.of("pg") != 4 || asked["pe"] != 1 {
+		t.Fatalf("free number %v, asked %v", f.m, asked)
+	}
+	if !f.number(map[string]time.Time{"ph": now}, vacant) || f.of("ph") != 6 || asked["pe"] != 2 {
 		t.Fatalf("on top %v, asked %v", f.m, asked)
 	}
 	// Without vacant, always on top, as before.

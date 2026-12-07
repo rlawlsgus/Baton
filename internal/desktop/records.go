@@ -86,6 +86,16 @@ type head struct {
 	PreClear    any `json:"preClearCliSessionId"`
 	HistoryOnly any `json:"historyOnlyCliSessionId"`
 	Unarchived  any `json:"unarchivedCliSessionId"`
+	// SpawnedFrom: the session of the app's that started this one, as
+	// {"sessionId": "local_…", …}. any, as Turns.
+	SpawnedFrom any `json:"spawnedFrom"`
+}
+
+// spawner is the app's id of the session that started the record's, if one did.
+func (h head) spawner() string {
+	m, _ := h.SpawnedFrom.(map[string]any)
+	s, _ := m["sessionId"].(string)
+	return s
 }
 
 // earlier are every conversation the record's session was on before the one

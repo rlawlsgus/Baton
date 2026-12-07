@@ -743,7 +743,13 @@ func (s *Server) apiConversations(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if r.URL.Query().Get("all") == "1" && r.URL.Query().Get("fold") == "1" {
-		list = foldParts(list, s.desk().Lineage())
+		later := s.desk().Lineage()
+		for _, t := range found {
+			if t.Continues != "" {
+				wentOn(later, t.Continues, t.SessionID)
+			}
+		}
+		list = foldParts(list, later)
 	}
 	writeJSON(w, http.StatusOK, list)
 }

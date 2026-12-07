@@ -3,6 +3,7 @@ package gui
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -1238,15 +1239,23 @@ func TestRunDetailsAndRemoteControl(t *testing.T) {
 }
 
 // The window asks GitHub (here: a fake) for a newer baton by itself, shows
-// it, and installs it on a click, but not while a session runs.
+// it, and installs it on a click, but not while a session runs. The install
+// asks GitHub again first, so a release out since the window last heard is
+// the one installed.
 func TestUpdateCheckAndInstall(t *testing.T) {
 	r := newRig(t)
 	r.login()
-	page := "https://github.com/" + update.Repo + "/releases/tag/v9.1.0"
-	r.srv.opt.CheckUpdate = func(ctx context.Context) (update.Release, error) {
-		return update.Release{Version: "9.1.0", Tag: "v9.1.0", Notes: "new things", Page: page}, nil
-	}
+	pageOf := func(v string) string { return "https://github.com/" + update.Repo + "/releases/tag/v" + v }
 	var mu sync.Mutex
+	latest, down := "9.1.0", false
+	r.srv.opt.CheckUpdate = func(ctx context.Context) (update.Release, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if down {
+			return update.Release{}, errors.New("github is unreachable")
+		}
+		return update.Release{Version: latest, Tag: "v" + latest, Notes: "new things", Page: pageOf(latest)}, nil
+	}
 	var installed []string
 	r.srv.opt.Update = func(ctx context.Context, rel update.Release) (string, error) {
 		mu.Lock()
@@ -1282,7 +1291,18 @@ func TestUpdateCheckAndInstall(t *testing.T) {
 		t.Fatalf("install with a session running: %d %s", code, body)
 	}
 	_ = os.RemoveAll(dir)
-	if code, body := r.do("POST", "/api/update/install", "{}", nil); code != 200 || !strings.Contains(body, `"version":"9.1.0"`) {
+	// GitHub cannot be reached: nothing is installed from the old answer.
+	mu.Lock()
+	down = true
+	mu.Unlock()
+	if code, body := r.do("POST", "/api/update/install", "{}", nil); code != http.StatusBadGateway || !strings.Contains(body, "update_check") {
+		t.Fatalf("install without a fresh check: %d %s", code, body)
+	}
+	// 9.2.0 came out after the window last checked: it is the one installed.
+	mu.Lock()
+	latest, down = "9.2.0", false
+	mu.Unlock()
+	if code, body := r.do("POST", "/api/update/install", "{}", nil); code != 200 || !strings.Contains(body, `"version":"9.2.0"`) {
 		t.Fatalf("install: %d %s", code, body)
 	}
 	select {
@@ -1294,11 +1314,11 @@ func TestUpdateCheckAndInstall(t *testing.T) {
 		t.Fatal("the installed baton was not opened")
 	}
 	mu.Lock()
-	if len(installed) != 1 || installed[0] != "9.1.0" {
+	if len(installed) != 1 || installed[0] != "9.2.0" {
 		t.Fatalf("installed %q", installed)
 	}
 	mu.Unlock()
-	if code, _ := r.do("POST", "/api/open", `{"what":"release"}`, nil); code != 200 || <-opened != page {
+	if code, _ := r.do("POST", "/api/open", `{"what":"release"}`, nil); code != 200 || <-opened != pageOf("9.2.0") {
 		t.Fatalf("release page: %d", code)
 	}
 }

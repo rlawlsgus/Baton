@@ -4,7 +4,8 @@
 // It only reads: Claude Code's session registry and transcripts (with its
 // subagents' transcripts) and baton's run journals, which the caller hands
 // it. It never writes into Claude's folders; its one file of its own is
-// office.json in baton's folder, the building's floor numbers.
+// office.json in baton's folder, the building's floor numbers (and the
+// sessions the user hid as a whole, see Tracker.groupSessions).
 //
 // The work is done while someone looks: a tracker ticks every 250 ms while a
 // page polled it in the last minute, and sleeps otherwise.
@@ -65,6 +66,14 @@ type Sources struct {
 	// key (ProjectKey). Follow mode skips them; they stay listed, flagged.
 	HiddenSessions []string
 	HiddenFloors   []string
+	// Parents: a conversation -> the one that started it (the desktop app
+	// starts sessions from another), by id in lower case.
+	Parents map[string]string
+	// Later: a conversation -> the ones its session went on in (the desktop
+	// app goes on in a new conversation when one runs out of context, after
+	// /clear...; see desktop.Lineage), by id in lower case. The office shows
+	// a session once, as its newest conversation.
+	Later map[string][]string
 }
 
 // Dir is a config folder with its conversations and session registry.
@@ -116,6 +125,9 @@ type Floor struct {
 	Floor int    `json:"floor"`
 	Name  string `json:"name"`
 	Path  string `json:"path"`
+	// NoFolder: the floor of the conversations started without a folder
+	// (Name is empty; Path is the newest one's own folder).
+	NoFolder bool `json:"no_folder,omitempty"`
 	// Live and Busy go by the sessions not hidden.
 	Live bool      `json:"live"`
 	Busy bool      `json:"busy"`
@@ -139,6 +151,17 @@ type SessionItem struct {
 	Account string    `json:"account,omitempty"`
 	Source  string    `json:"source"`           // baton | cli | desktop
 	Hidden  bool      `json:"hidden,omitempty"` // the user hid it (its floor may be hidden as well)
+	// Parent is the conversation it came from: the one that started it
+	// (ParentKind "spawn") or the one it is a fork of ("fork"). ParentTitle
+	// is that one's title, when the office knows it.
+	Parent      string `json:"parent,omitempty"`
+	ParentKind  string `json:"parent_kind,omitempty"`
+	ParentTitle string `json:"parent_title,omitempty"`
+	// HiddenParts are the session's other conversations (the ones it went
+	// on from, see Sources.Later; the row shows it as its newest, or the one
+	// that runs) that the user hid. Showing the session again shows them
+	// too.
+	HiddenParts []string `json:"hidden_parts,omitempty"`
 }
 
 var sessionRx = regexp.MustCompile(`^[0-9a-fA-F-]{8,64}$`)
@@ -179,14 +202,25 @@ type Tracker struct {
 	scanning  bool
 	scanned   bool
 	floors    *floors
-	partial   bool            // Sources.Partial, last look around
-	hiddenS   map[string]bool // sessions the user hid
-	hiddenF   map[string]bool // floors (project keys) the user hid
-	building  Building
-	bDigest   uint64
-	sessions  map[string]*session
-	missing   map[string]time.Time // ids asked for that have nothing to show, and when
-	forgot    map[string]time.Time // conversations being deleted (Forget), and when
+	partial   bool                // Sources.Partial, last look around
+	hiddenS   map[string]bool     // sessions the user hid
+	hiddenF   map[string]bool     // floors (project keys) the user hid
+	parents   map[string]string   // Sources.Parents
+	later     map[string][]string // Sources.Later
+	// The sessions, as groupSessions grouped the conversations: each
+	// conversation's row (the one its session shows as; by id in lower
+	// case), each row's conversations the office knows (newest first) and
+	// its other conversations the user hid, and whether the user hid the
+	// session.
+	rowOf    map[string]string
+	known    map[string][]string
+	parts    map[string][]string
+	hiddenG  map[string]bool
+	building Building
+	bDigest  uint64
+	sessions map[string]*session
+	missing  map[string]time.Time // ids asked for that have nothing to show, and when
+	forgot   map[string]time.Time // conversations being deleted (Forget), and when
 }
 
 type foundPath struct {
@@ -360,8 +394,9 @@ func (t *Tracker) answer(s *session, since int64, reset bool, now time.Time) Res
 }
 
 // viewFor is the conversation a poll asks for: the one followed, or the
-// one pinned (or, after a /clear, the one its process went on with). It is
-// attached when first asked for. Call with mu held.
+// one pinned (or, after a /clear, the one its process went on with; once its
+// session went on in a new conversation, that one). It is attached when
+// first asked for. Call with mu held.
 func (t *Tracker) viewFor(pinned string, now time.Time) *session {
 	id := t.follow
 	if pinned != "" {
@@ -386,7 +421,9 @@ func (t *Tracker) viewFor(pinned string, now time.Time) *session {
 	return s
 }
 
-// resolve follows a conversation to the one its process went on with.
+// resolve follows a conversation to the one its process went on with, and
+// then to the one its session shows as now (see groupSessions): a session
+// that went on in a new conversation is watched there.
 func (t *Tracker) resolve(id string) string {
 	for i := 0; i < 16; i++ {
 		n := t.successor[id]
@@ -394,6 +431,9 @@ func (t *Tracker) resolve(id string) string {
 			break
 		}
 		id = n
+	}
+	if r := t.row(id); t.info[r] != nil {
+		id = r
 	}
 	return id
 }

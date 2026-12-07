@@ -323,3 +323,51 @@ func TestDescribeFrom(t *testing.T) {
 		}
 	}
 }
+
+// The desktop app goes on in a new conversation, from a summary, when one
+// runs out of context; the summary it begins with names the earlier one's
+// transcript (Continues). Only a summary that begins the conversation says
+// so, and never of the conversation itself.
+func TestDescribeContinues(t *testing.T) {
+	dir := t.TempDir()
+	const (
+		prev = "aaaaaaaa-0000-4000-8000-000000000001"
+		next = "aaaaaaaa-0000-4000-8000-000000000002"
+	)
+	describe := func(i int, rows ...string) Transcript { // a file of its own for each case
+		t.Helper()
+		p := filepath.Join(dir, strconv.Itoa(i), "projects", "C--proj", next+".jsonl")
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(strings.Join(rows, "\n")+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		fi, _ := os.Stat(p)
+		return Describe(p, fi)
+	}
+	said := func(id string) string {
+		return `This session is being continued from a previous conversation that ran out of context.\n\nIf you need specific details, read the full transcript at: C:\\Users\\me\\.claude\\projects\\C--proj\\` + id + `.jsonl\nContinue the conversation.`
+	}
+	summary := func(content string) string {
+		return `{"type":"user","isCompactSummary":true,"cwd":"C:\\proj","sessionId":"` + next + `","message":{"role":"user","content":` + content + `}}`
+	}
+	boundary := `{"type":"system","subtype":"compact_boundary","content":"Conversation compacted","sessionId":"` + next + `"}`
+	user := `{"type":"user","cwd":"C:\\proj","sessionId":"` + next + `","message":{"role":"user","content":"fix it"}}`
+	for i, c := range []struct {
+		name string
+		rows []string
+		want string
+	}{
+		{"a summary", []string{boundary, summary(`"` + said(prev) + `"`)}, prev},
+		{"a summary in parts", []string{summary(`[{"type":"text","text":"` + said(strings.ToUpper(prev)) + `"}]`)}, prev},
+		{"of itself", []string{summary(`"` + said(next) + `"`)}, ""},
+		{"no transcript named", []string{summary(`"This session is being continued from a previous conversation."`)}, ""},
+		{"not a summary", []string{`{"type":"user","cwd":"C:\\proj","sessionId":"` + next + `","message":{"role":"user","content":"` + said(prev) + `"}}`}, ""},
+		{"a summary later on", []string{user, summary(`"` + said(prev) + `"`)}, ""},
+	} {
+		if got := describe(i, c.rows...); got.Continues != c.want {
+			t.Errorf("%s: Continues %q, want %q", c.name, got.Continues, c.want)
+		}
+	}
+}
