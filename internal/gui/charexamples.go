@@ -187,6 +187,8 @@ me\  claude\  agent\
     A folder of poses each, named as the office reads them. Copy one into the characters
     folder (one level up) and that person in the office becomes these pictures: me\ is you,
     claude\ is Claude, agent\ is the subagents. Delete the copy to have the drawn one back.
+    Another copy of a subagent's, named agent~2 (agent~3 …, or agent-explore~2 for one kind),
+    is another look: several subagents take turns with them.
 
 me-sheet.png  claude-sheet.png  agent-sheet.png
     The same pictures as sprite sheets, one row for each pose. In baton: Settings > Office
@@ -209,7 +211,9 @@ baton 사무실이 그리는 사람들을 그림으로 만든 것입니다. 캐�
 me\  claude\  agent\
     동작마다 그림이 든 폴더입니다. 파일 이름은 사무실이 읽는 그대로입니다. 하나를 characters 폴더(한
     단계 위)에 복사하면 사무실의 그 사람이 이 그림으로 바뀝니다. me\는 나, claude\는 Claude, agent\는
-    서브에이전트입니다. 복사한 폴더를 지우면 원래 그림으로 돌아갑니다.
+    서브에이전트입니다. 복사한 폴더를 지우면 원래 그림으로 돌아갑니다. 서브에이전트 것을 agent~2
+    (agent~3 …, 한 종류만이면 agent-explore~2)라는 이름으로 하나 더 두면 또 다른 모습이 되어, 서브에이전트
+    여럿이 번갈아 씁니다.
 
 me-sheet.png  claude-sheet.png  agent-sheet.png
     같은 그림을 스프라이트 시트로 만든 것입니다. 한 줄이 한 동작입니다. baton의 설정 > 사무실 캐릭터 >

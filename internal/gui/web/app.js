@@ -285,17 +285,21 @@ const T = {
     chars_hint1: '사무실 사람을 내 그림으로 바꿉니다.',
     chars_hint2: '꾸미기를 누르고, 동작 칸마다 그림을 넣거나 스프라이트 시트를 불러오세요.',
     chars_hint3: '그림은 이 폴더에 저장됩니다. 직접 넣어도 됩니다(me.png, claude\\walk-1.png 등).',
-    ce_title: '캐릭터 꾸미기', ce_add: '+ 추가', ce_add_other: '다른 서브에이전트 종류…', ce_type_ph: '종류 이름 (예: Explore)',
+    ce_title: '캐릭터 꾸미기', ce_add_other: '다른 역할…', ce_type_ph: '역할 이름 (예: Explore)',
+    ce_pool: '모든 서브에이전트', ce_pool_tip: '서브에이전트마다 이 중 하나가 번갈아 나옵니다.',
+    ce_role_tip: '{role} 서브에이전트는 위 대신 이 중 하나가 번갈아 나옵니다.', ce_more_tip: '하나 더 만들기',
+    ce_role_add: '+ 역할별 지정', ce_acct_add: '+ 계정별 Claude', ce_workflow: '워크플로우',
     ce_standing: '서서', ce_sitting: '앉아서', ce_front: '앞', ce_back: '뒤',
     ce_p_stand: '기본', ce_p_walk: '걷기', ce_p_work: '일하기', ce_p_read: '읽기', ce_p_think: '생각', ce_p_talk: '말하기', ce_p_wave: '인사',
     ce_mirror: '좌우 뒤집기', ce_clear: '지우기', ce_sheet: '스프라이트 시트', ce_reset: '기본 모습으로', ce_reset_sure: '한 번 더 누르면 지웁니다',
     ce_hint1: '칸을 누르거나 그림을 끌어다 놓으세요. 여러 장은 이름 순서대로 움직입니다(움직이는 GIF도 됩니다).',
     ce_hint2: '흐린 칸은 그림이 없어 대신 그려지는 모습입니다. 크기와 배경은 baton이 맞추고, 오른쪽을 보는 그림이 가장 자연스럽습니다.',
+    ce_hint3: '서브에이전트는 \'모든 서브에이전트\' 중 하나가 번갈아 나옵니다. 역할별로 지정한 캐릭터가 있으면 그 역할은 그것이 우선입니다.',
     ce_examples: '예시 파일', ce_examples_tip: '기본 캐릭터를 그림으로 만든 예시(동작별 파일과 스프라이트 시트)가 든 폴더를 엽니다.',
     ce_sheet_hint: '줄마다 어떤 동작인지 고르세요. 칸을 누르면 빼거나 넣습니다.',
     ce_cols: '가로', ce_rows: '세로', ce_row: '{n}줄', ce_unused: '쓰지 않음', ce_import: '가져오기',
     err_chars_save: '그림을 저장하지 못했습니다. 다시 해 보세요.', err_chars_type: '그림 파일이 아닙니다.', err_chars_big: '그림이 5MB를 넘습니다.',
-    chars_more: '그 밖에: {f}', chars_bad: '쓰지 않는 파일: {f}', chars_n: '{n}장',
+    chars_more: '그 밖에: {f}', chars_bad: '쓰지 않는 파일: {f}', chars_n: '{n}장', chars_looks: '{n}명',
     chars_skip_name: '이름', chars_skip_type: '그림 아님', chars_skip_big: '5MB 넘음', chars_skip_twice: '같은 동작', chars_skip_many: '너무 많음',
     office_window_title: 'baton 사무실', office_floor_guide: '층별 안내', office_follow: '최근 세션 자동으로 따라가기', office_no_floors: '아직 층이 없습니다.',
     office_floor_sessions: '세션 {n}개', office_floor_session1: '세션 1개', office_active_now: '지금 활동 중', office_quiet_more: '오래 쉰 층 {n}개 더 보기', office_quiet_more1: '오래 쉰 층 1개 더 보기', office_quiet_less: '오래 쉰 층 접기',
@@ -809,17 +813,21 @@ const T = {
     chars_hint1: 'Makes the people in the office your own pictures.',
     chars_hint2: 'Click Edit, then put a picture in each pose\'s box or bring in a sprite sheet.',
     chars_hint3: 'They are kept in this folder. You can put them there yourself too (me.png, claude\\walk-1.png and so on).',
-    ce_title: 'Characters', ce_add: '+ Add', ce_add_other: 'Another kind of subagent…', ce_type_ph: 'Its type (Explore, say)',
+    ce_title: 'Characters', ce_add_other: 'Another kind…', ce_type_ph: 'Its kind (Explore, say)',
+    ce_pool: 'All subagents', ce_pool_tip: 'Each subagent is one of these, in turn.',
+    ce_role_tip: '{role} subagents are one of these instead, in turn.', ce_more_tip: 'Make another',
+    ce_role_add: '+ For one kind', ce_acct_add: '+ Claude on one account', ce_workflow: 'Workflow',
     ce_standing: 'Standing', ce_sitting: 'Sitting', ce_front: 'Front', ce_back: 'Back',
     ce_p_stand: 'Still', ce_p_walk: 'Walk', ce_p_work: 'Work', ce_p_read: 'Read', ce_p_think: 'Think', ce_p_talk: 'Talk', ce_p_wave: 'Wave',
     ce_mirror: 'Flip', ce_clear: 'Remove', ce_sheet: 'Sprite sheet', ce_reset: 'Back to the drawn one', ce_reset_sure: 'Click again to remove',
     ce_hint1: 'Click a box or drop pictures on it. Several play in name order (a moving GIF works too).',
     ce_hint2: 'A faint box has no picture: it shows what is drawn instead. baton sizes the pictures and clears their background; facing right looks best.',
+    ce_hint3: 'Each subagent is one of All subagents, in turn; a kind with characters of its own is one of those instead.',
     ce_examples: 'Examples', ce_examples_tip: 'Opens a folder of baton\'s own people as pictures: a file for each pose, and sprite sheets.',
     ce_sheet_hint: 'Pick each row\'s pose. Click a frame to leave it out or put it back.',
     ce_cols: 'Across', ce_rows: 'Down', ce_row: 'Row {n}', ce_unused: 'Not used', ce_import: 'Import',
     err_chars_save: 'Couldn\'t save the pictures. Try again.', err_chars_type: 'That is not a picture.', err_chars_big: 'A picture is over 5 MB.',
-    chars_more: 'Also: {f}', chars_bad: 'Not used: {f}', chars_n: '{n} pictures',
+    chars_more: 'Also: {f}', chars_bad: 'Not used: {f}', chars_n: '{n} pictures', chars_looks: '{n} of them',
     chars_skip_name: 'name', chars_skip_type: 'not a picture', chars_skip_big: 'over 5 MB', chars_skip_twice: 'same pose', chars_skip_many: 'too many',
     office_window_title: 'baton office', office_floor_guide: 'Floor guide', office_follow: 'Follow the latest session', office_no_floors: 'No floors yet.',
     office_floor_sessions: '{n} sessions', office_floor_session1: '1 session', office_active_now: 'active now', office_quiet_more: '{n} quiet floors', office_quiet_more1: '1 quiet floor', office_quiet_less: 'Hide quiet floors',
@@ -3366,14 +3374,19 @@ function charsSetting(st) {
     for (const f of fs) n.set(f.pose, (n.get(f.pose) || 0) + 1);
     return [...n].map(([p, k]) => (k > 1 ? p + ' ×' + k : p)).join(', ');
   };
+  // How many looks each name has (agent, agent~2 …: ceLook).
+  const looks = new Map();
+  for (const k of by.keys()) { const b = ceLook(k)[0]; looks.set(b, (looks.get(b) || []).concat(k)); }
   const slot = (key, label) => {
-    const fs = by.get(key);
+    const ks = looks.get(key) || [];
+    const fs = by.get(key) || (ks.length ? by.get(ks[0]) : null);
     const base = fs ? charBase(fs) : null;
-    return h('button', { type: 'button', class: 'char-slot' + (fs ? ' on' : ''), title: fs ? poses(fs) : '', onclick: () => openChars(key) },
+    return h('button', { type: 'button', class: 'char-slot' + (fs ? ' on' : ''), title: fs ? poses(fs) : '', onclick: () => openChars(ks.includes(key) || !ks.length ? key : ks[0]) },
       h('span', { class: 'char-pic' }, base ? h('img', { src: got.pics[base.file] || '', alt: '' }) : h('span', { class: 'ce-plus', text: '+' })),
-      h('span', { class: 'small', text: label }), h('span', { class: 'mono muted', text: fs ? named(key, fs) : '' }));
+      h('span', { class: 'small', text: label }), h('span', { class: 'mono muted', text: ks.length > 1 ? t('chars_looks', { n: ks.length }) : fs ? named(ks[0], fs) : '' }));
   };
-  const more = [...by].filter(([k]) => !['me', 'claude', 'agent'].includes(k)).map(([k, fs]) => named(k, fs));
+  const more = [...looks].filter(([b]) => !['me', 'claude', 'agent'].includes(b))
+    .map(([b, ks]) => ceName(b) + (ks.length > 1 ? ' ×' + ks.length : ''));
   const bad = got.files.filter((f) => f.skip).map((f) => f.file + ' (' + t('chars_skip_' + f.skip) + ')');
   return h('div', { class: 'chars mt12' },
     h('div', { class: 'char-head' }, h('span', { text: t('chars_title') }), helpTip('chars', t('chars_hint1'), t('chars_hint2'), t('chars_hint3'))),
@@ -3423,7 +3436,7 @@ function loadChars(digest) {
 const CE_ACTS = ['stand', 'walk', 'work', 'read', 'think', 'talk', 'wave'];
 const CE_W = 52, CE_H = 60; // a box's picture, CSS px
 const CE_TYPES = ['image/png', 'image/webp', 'image/gif', 'image/jpeg'];
-const CE_AGENTS = ['Explore', 'Plan', 'general-purpose'];
+const CE_AGENTS = ['Explore', 'Plan', 'general-purpose', 'workflow-subagent']; // a workflow's agents are workflow-subagent
 const CE = { key: 'me', files: null, set: null, setKey: '', seq: 0, sheet: null, busy: false, timer: 0, tick: 0, arm: 0, adding: false };
 const ceSlug = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-'); // as office.js's charSlug
 
@@ -3440,8 +3453,17 @@ function cePoseName(pose) {
   return t('ce_p_' + act) + ' · ' + t(parts.includes('sit') ? 'ce_sitting' : 'ce_standing') + ' · ' + t(parts.includes('back') ? 'ce_back' : 'ce_front');
 }
 
+// ceLook: a subagent character's other look (agent-explore~2) as its name
+// and number; one's own is number 1.
+function ceLook(k) {
+  const m = /^(agent(?:-.+)?)~(\d+)$/.exec(k);
+  return m ? [m[1], +m[2]] : [k, 1];
+}
+
 // ceName: who a character is, in words.
 function ceName(k) {
+  const [base, n] = ceLook(k);
+  if (n > 1) return ceName(base) + ' #' + n;
   if (k === 'me') return t('chars_me');
   if (k === 'claude') return 'Claude';
   if (k === 'agent') return t('chars_agent');
@@ -3449,8 +3471,22 @@ function ceName(k) {
     const a = ((S.state && S.state.accounts) || []).find((x) => 'claude-' + ceSlug(x.id) === k);
     return 'Claude · ' + (a ? a.id : k.slice(7));
   }
+  return t('chars_agent') + ' · ' + ceRole(k);
+}
+
+// ceRole: the kind of subagent a character's name is for, in words.
+function ceRole(k) {
   const ty = CE_AGENTS.find((x) => 'agent-' + ceSlug(x) === k);
-  return t('chars_agent') + ' · ' + (ty || k.slice(6));
+  return ty === 'workflow-subagent' ? t('ce_workflow') : ty || k.slice(6);
+}
+
+// ceNext: the name a new look in a row of looks gets: the row's own, else
+// the first number free.
+function ceNext(b, have) {
+  if (!have.has(b)) return b;
+  let n = 2;
+  while (have.has(b + '~' + n)) n++;
+  return n <= 99 ? b + '~' + n : '';
 }
 
 function openChars(key) {
@@ -3527,13 +3563,7 @@ async function ceSave(poses, reset) {
 function ceMainView() {
   const files = CE.files || [];
   const mine = files.filter((f) => !f.skip && f.key === CE.key);
-  const keys = new Set(['me', 'claude', 'agent']);
-  for (const f of files) if (!f.skip && f.key) keys.add(f.key);
-  keys.add(CE.key);
-  const who = h('div', { class: 'ce-who' },
-    [...keys].map((k) => h('button', { type: 'button', class: 'ce-chip' + (k === CE.key ? ' on' : ''), text: ceName(k),
-      'aria-pressed': String(k === CE.key), disabled: CE.busy, onclick: () => ceSwitch(k) })),
-    ceAdder(keys));
+  const who = ceWho(files);
   const loading = CE.files === null || CE.setKey !== CE.key;
   const grid = h('div', { class: 'ce-grid' + (CE.busy || loading ? ' busy' : ''), 'aria-busy': String(CE.busy || loading) },
     h('span'), h('span', { class: 'ce-gh wide', text: t('ce_standing') }), h('span', { class: 'ce-gh wide', text: t('ce_sitting') }),
@@ -3557,7 +3587,7 @@ function ceMainView() {
       ceRun(() => ceSave([], true));
     } });
   return [
-    h('div', { class: 'char-head' }, h('h2', { text: t('ce_title') }), helpTip('ce', t('ce_hint1'), t('ce_hint2'))),
+    h('div', { class: 'char-head' }, h('h2', { text: t('ce_title') }), helpTip('ce', t('ce_hint1'), t('ce_hint2'), t('ce_hint3'))),
     who, grid,
     h('div', { class: 'foot' },
       h('button', { type: 'button', class: 'btn', text: t('ce_sheet'), disabled: CE.busy || loading, onclick: ceSheetPick }),
@@ -3567,8 +3597,48 @@ function ceMainView() {
   ];
 }
 
-// ceAdder: a character for one account's Claude or one kind of subagent.
-function ceAdder(keys) {
+// ceWho: whose character the window shows, a row each: me and the
+// Claudes; then the subagents, each one of the first row's looks in turn
+// unless its kind has a row of its own (office.js charFor). A row's ＋
+// makes another look.
+function ceWho(files) {
+  const have = new Set(files.filter((f) => !f.skip && f.key).map((f) => f.key));
+  const named = new Set([...have, CE.key]);
+  const chip = (k, text, more) => h('button', { type: 'button', class: 'ce-chip' + (k === CE.key ? ' on' : '') + (more ? ' more' : ''),
+    text, title: more ? t('ce_more_tip') : '', 'aria-label': more ? t('ce_more_tip') : ceName(k), 'aria-pressed': String(k === CE.key),
+    disabled: CE.busy, onclick: () => ceSwitch(k) });
+  // A row's looks by number (those with pictures and the one shown, else its
+  // first), and ＋ once one has pictures.
+  const looks = (b) => {
+    const ks = [...named].filter((k) => ceLook(k)[0] === b);
+    const next = [...have].some((k) => ceLook(k)[0] === b) ? ceNext(b, have) : '';
+    return [...(ks.length ? ks : [b]).sort((p, q) => ceLook(p)[1] - ceLook(q)[1]).map((k) => chip(k, String(ceLook(k)[1]))),
+      next && !named.has(next) ? chip(next, '+', true) : null];
+  };
+  const line = (label, tip, ...kids) => h('div', { class: 'ce-line' }, label ? h('span', { class: 'ce-lbl', text: label, title: tip || '' }) : null, ...kids);
+  const claudes = [...named].filter((k) => k.startsWith('claude-')).sort();
+  const roles = [...new Set([...named].map((k) => ceLook(k)[0]))].filter((b) => b.startsWith('agent-')).sort();
+  return h('div', { class: 'ce-who' },
+    line('', '', chip('me', t('chars_me')), chip('claude', 'Claude'), claudes.map((k) => chip(k, ceName(k))), ceAcctAdd(named)),
+    line(t('ce_pool'), t('ce_pool_tip'), looks('agent')),
+    roles.map((b) => line(ceRole(b), t('ce_role_tip', { role: ceRole(b) }), looks(b))),
+    line('', '', ceRoleAdd(new Set(roles))));
+}
+
+// ceAcctAdd: a character for one account's Claude.
+function ceAcctAdd(named) {
+  const opts = [];
+  for (const a of (S.state && S.state.accounts) || []) {
+    const s = ceSlug(a.id);
+    if (/[a-z0-9]/.test(s) && !named.has('claude-' + s)) opts.push(['claude-' + s, 'Claude · ' + a.id]);
+  }
+  if (!opts.length) return null;
+  return h('select', { class: 'ce-add', 'aria-label': t('ce_acct_add'), disabled: CE.busy, onchange: (e) => { if (e.target.value) ceSwitch(e.target.value); } },
+    h('option', { value: '', text: t('ce_acct_add'), selected: true }), opts.map(([k, label]) => h('option', { value: k, text: label })));
+}
+
+// ceRoleAdd: characters for one kind of subagent, picked or typed.
+function ceRoleAdd(roles) {
   if (CE.adding) {
     const inp = h('input', { type: 'text', class: 'ce-type', placeholder: t('ce_type_ph'), 'aria-label': t('ce_type_ph') });
     const go = () => {
@@ -3583,17 +3653,12 @@ function ceAdder(keys) {
     setTimeout(() => inp.focus(), 0);
     return h('span', { class: 'ce-adding' }, inp, h('button', { type: 'button', class: 'btn small-btn', text: 'OK', onclick: go }));
   }
-  const opts = [];
-  for (const a of (S.state && S.state.accounts) || []) {
-    const s = ceSlug(a.id);
-    if (/[a-z0-9]/.test(s) && !keys.has('claude-' + s)) opts.push(['claude-' + s, 'Claude · ' + a.id]);
-  }
-  for (const ty of CE_AGENTS) if (!keys.has('agent-' + ceSlug(ty))) opts.push(['agent-' + ceSlug(ty), t('chars_agent') + ' · ' + ty]);
-  return h('select', { class: 'ce-add', 'aria-label': t('ce_add'), disabled: CE.busy, onchange: (e) => {
+  const opts = CE_AGENTS.map((ty) => 'agent-' + ceSlug(ty)).filter((k) => !roles.has(k));
+  return h('select', { class: 'ce-add', 'aria-label': t('ce_role_add'), disabled: CE.busy, onchange: (e) => {
     const v = e.target.value;
     if (v === '?') { CE.adding = true; ceRender(); } else if (v) ceSwitch(v);
-  } }, h('option', { value: '', text: t('ce_add'), selected: true }),
-  opts.map(([k, label]) => h('option', { value: k, text: label })), h('option', { value: '?', text: t('ce_add_other') }));
+  } }, h('option', { value: '', text: t('ce_role_add'), selected: true }),
+  opts.map((k) => h('option', { value: k, text: ceRole(k) })), h('option', { value: '?', text: t('ce_add_other') }));
 }
 
 // ceCell: one pose's box. Its pictures move; without any, the pose drawn in

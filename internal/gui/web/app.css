@@ -352,7 +352,10 @@ html[lang="ko"] .dl-card, html[lang="ko"] .dl-notice { word-break: keep-all; ove
 /* The character window (Settings → Office characters → Edit): a box for each pose. */
 dialog:has(.ce) { width: min(640px, calc(100vw - 32px)); }
 .ce .char-head h2 { margin: 0; }
-.ce-who { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0 14px; }
+.ce-who { display: grid; gap: 6px; margin: 12px 0 14px; }
+.ce-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ce-lbl { font-size: 13px; color: var(--muted); min-width: 118px; cursor: help; }
+.ce-chip.more { border-style: dashed; color: var(--muted); padding: 4px 10px; }
 .ce-chip { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 4px 12px;
   font: inherit; font-size: 13px; cursor: pointer; }
 .ce-chip:hover { background: var(--off-soft); }

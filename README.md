@@ -409,14 +409,19 @@ search room. *Pop out* opens the office in a window of its own.
   session shows unless its whole floor is hidden. *Show N hidden* lists what you hid, and
   *Show everything again* brings it all back.
 - **Your own characters.** **Settings → Office characters → Edit** opens a window with a box for
-  each pose of you, Claude and the subagents (also Claude on one baton account, or one kind of
-  subagent: *+ Add*). Drop a picture on a box or click it to pick one: several pictures are a
+  each pose of you, Claude and the subagents (also Claude on one baton account: *+ Claude on one
+  account*). Drop a picture on a box or click it to pick one: several pictures are a
   moving pose's frames, in their names' order, and a moving GIF or WebP brings its own frames.
   The boxes are *Still*, *Walk*, *Work* (typing, at the whiteboard), *Read*, *Think*, *Talk* (also
   asking, and calling a subagent) and *Wave* (leaving), each standing or sitting, from the front
   or from behind. A box without a picture shows, faintly, what the office draws in its place:
   baton's own person until you add pictures, then your nearest pose. **↔** turns a pose to face the other way, **×** removes it, and *Back to the drawn
   one* puts the character back as baton draws it; what is replaced goes to the Recycle Bin.
+- **Subagents.** The window's *All subagents* row is the subagents' characters: **+** makes
+  another, and each subagent that comes is one of them, in turn, keeping it while it is there
+  (three of them and four subagents: each once, and one of them again). *+ For one kind* gives
+  one kind its own row (Explore, Plan, general-purpose, Workflow for a workflow's agents, or
+  any kind by name): its subagents are one of those instead.
 - **Sprite sheets.** *Sprite sheet* in the same window reads one picture of many frames: baton
   guesses its grid from the gaps between the figures (− and + change it), leaves the empty cells
   out (a click on a cell leaves it out or puts it back), and you pick each row's pose. *Import*
@@ -437,7 +442,8 @@ search room. *Pop out* opens the office in a window of its own.
   (`%LOCALAPPDATA%\baton\characters`; *Open folder* opens it), and you can put them there yourself:
   `me.png`, `claude.png`, `agent.png`, `claude-<account>.png` or `agent-<type>.png` for one
   picture (`-back` at the end: from behind), or a folder of poses such as `claude\stand.png`,
-  `claude\walk-1.png` … `walk-4.png`, `claude\back-sit-work.png`. Settings lists a file it does
+  `claude\walk-1.png` … `walk-4.png`, `claude\back-sit-work.png`. A subagent's other looks are
+  `agent~2`, `agent-<type>~3` and so on (up to `~99`). Settings lists a file it does
   not use, with why.
 
 ## How it works

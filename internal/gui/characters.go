@@ -29,6 +29,10 @@ import (
 //	agent              every subagent
 //	agent-<type>       a subagent of that type (agent-explore)
 //
+// A subagent's character may have other looks: agent~2, agent-explore~3 …
+// (up to ~99). The office gives each subagent of a kind one of them, the
+// one fewest of those there have, so that several look different.
+//
 // One picture is <name>.png (and <name>-back.png, seen from behind). A
 // folder <name>\ holds a character's poses, as a game's sprites: each file
 // is named for a pose (charPose), with a number for each frame of a moving
@@ -54,6 +58,9 @@ var charExts = map[string]int{".png": 0, ".webp": 1, ".gif": 2, ".jpg": 3, ".jpe
 // charRest: what may follow claude- or agent- (office.js makes an account or
 // an agent type into these letters the same way).
 var charRest = regexp.MustCompile(`^[a-z0-9._-]+$`)
+
+// charVariant: another look of a subagent's character, ~2 to ~99.
+var charVariant = regexp.MustCompile(`^(agent(?:-[a-z0-9._-]+)?)~(?:[2-9]|[1-9][0-9])$`)
 
 type charFile struct {
 	File  string `json:"file"`            // its path in the folder: me.png, claude\walk-1.png
@@ -81,12 +88,16 @@ func charKey(base string) (key string, back, ok bool) {
 	if k, found := strings.CutSuffix(key, "-back"); found {
 		key, back = k, true
 	}
-	switch key {
+	name := key // without its ~2
+	if m := charVariant.FindStringSubmatch(key); m != nil {
+		name = m[1]
+	}
+	switch name {
 	case "me", "claude", "agent":
 		return key, back, true
 	}
 	for _, p := range []string{"claude-", "agent-"} {
-		if rest, found := strings.CutPrefix(key, p); found && charRest.MatchString(rest) {
+		if rest, found := strings.CutPrefix(name, p); found && charRest.MatchString(rest) {
 			return key, back, true
 		}
 	}

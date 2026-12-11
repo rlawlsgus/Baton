@@ -319,7 +319,11 @@
   // The pose a drawn person's arms are in, as a picture's name says it.
   const ARM_POSE = { type: 'work', board: 'work', read: 'read', think: 'think', talk: 'talk', ask: 'talk', phone: 'talk', wave: 'wave' };
   const TAU = Math.PI * 2;
-  const chars = new Map(); // 'me', 'claude-work', … -> a character: {poses: pose -> [frame…], base, pixel}
+  const chars = new Map(); // 'me', 'claude-work', 'agent~2', … -> a character: {poses: pose -> [frame…], base, pixel}
+  // charLooks: a name's looks, itself first, then its ~2, ~3 … (a
+  // subagent's character may have several: characters.go).
+  const charLooks = new Map(); // 'agent-explore' -> [character…]
+  const charTurn = new Map(); // a name -> the look given next when all are alike
   const charState = { digest: '', loading: false, retryAt: 0 };
   const charSlug = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
   function canvasOf(w, ht) {
@@ -351,7 +355,22 @@
     }).catch(() => { charState.retryAt = performance.now() + 10000; })
       .finally(() => { charState.loading = false; });
   }
-  function charsChanged() { peopleKey = ''; }
+  // groupLooks puts each name's looks together, in their numbers' order.
+  function groupLooks() {
+    charLooks.clear();
+    const looks = [...chars.keys()].map((k) => { const m = /^(.+)~(\d+)$/.exec(k); return m ? [m[1], +m[2], k] : [k, 1, k]; })
+      .sort((p, q) => p[1] - q[1]);
+    for (const [base, , k] of looks) {
+      if (!charLooks.has(base)) charLooks.set(base, []);
+      charLooks.get(base).push(chars.get(k));
+    }
+  }
+  function charsChanged() {
+    groupLooks();
+    peopleKey = '';
+    charTurn.clear();
+    for (const a of actors.values()) a.lookAt = null;
+  }
   // cutout: the picture with its plain background cleared (when it has no
   // clear one), and the box round what is left. One over 1024 px is made
   // smaller first (k): it is drawn about 46 px tall.
@@ -510,8 +529,28 @@
     const keys = a.kind === 'me' ? ['me']
       : a.kind === 'claude' ? (s.account ? ['claude-' + charSlug(s.account), 'claude'] : ['claude'])
         : (s.type ? ['agent-' + charSlug(s.type), 'agent'] : ['agent']);
-    for (const k of keys) if (chars.has(k)) return chars.get(k);
+    for (const k of keys) {
+      const ls = charLooks.get(k);
+      if (ls) return ls.length > 1 && a.id ? ls[lookOf(a, k, ls.length)] : ls[0];
+    }
     return null;
+  }
+  // lookOf: which of a name's n looks a person has, kept while they are
+  // here: the one fewest of those here have, in turn when all are alike, so
+  // that three looks and four subagents are each look and one again.
+  function lookOf(a, k, n) {
+    const at = a.lookAt;
+    if (at && at.k === k && at.n === n) return at.i;
+    const used = new Array(n).fill(0);
+    for (const b of actors.values()) if (b !== a && b.lookAt && b.lookAt.k === k && b.lookAt.n === n) used[b.lookAt.i]++;
+    const least = Math.min(...used), from = charTurn.get(k) || 0;
+    let i = from;
+    for (let j = 0; j < n; j++) if (used[(from + j) % n] === least) { i = (from + j) % n; break; }
+    if (actors.get(a.id) === a) { // only one who is here keeps it, and moves the turn on
+      a.lookAt = { k, n, i };
+      charTurn.set(k, (i + 1) % n);
+    }
+    return i;
   }
   // charPick: the frames for what a person does now, the nearest the
   // character has: sitting before standing, the act before none, and from
@@ -575,6 +614,7 @@
   // sampleLook: how baton draws the person a character's name is for (one
   // account's Claude in its color, a kind of subagent in its own).
   function sampleLook(key) {
+    key = key.replace(/~\d+$/, ''); // another look of the same person
     const s = { id: 'x', kind: 'agent', type: 'general-purpose' };
     if (key === 'me' || key === 'claude') s.kind = key;
     else if (key.startsWith('claude-')) { s.kind = 'claude'; s.account = acctOrder.find((n) => charSlug(n) === key.slice(7)) || ''; }
@@ -2211,10 +2251,23 @@
     d.setTransform(1, 0, 0, 1, 0, 0);
     d.globalCompositeOperation = 'source-over';
     d.clearRect(0, 0, darkC.width, darkC.height);
+    // By day the room round the building darkens too, like an evening, more
+    // at its edges: a dark building on a bright page looks cut out. By night
+    // the page is dark already.
+    if (!P.night) {
+      const w = darkC.width, ht = darkC.height, cx = w / 2, cy = ht * 0.42;
+      const grad = d.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(w, ht) * 0.62);
+      grad.addColorStop(0, 'rgba(14,20,42,' + (0.3 * k).toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(14,20,42,' + (0.5 * k).toFixed(3) + ')');
+      d.fillStyle = grad; d.fillRect(0, 0, w, ht);
+    }
     d.setTransform(cam.S, 0, 0, cam.S, cam.tx, cam.ty);
+    // The building itself, its edge soft by day.
     const T = 0.22; // the walls' thickness
-    poly(d, [pt(-T, GH, WALL), pt(-T, -T, WALL), pt(GW, -T, WALL), pt(GW, -T, 0), pt(GW, 0, -SLAB), pt(GW, GH, -SLAB), pt(0, GH, -SLAB), pt(-T, GH, 0)],
-      'rgba(6,10,26,' + (k * (P.night ? 0.62 : 0.6)).toFixed(3) + ')');
+    const dark = 'rgba(6,10,26,' + (k * (P.night ? 0.62 : 0.4)).toFixed(3) + ')';
+    if (!P.night) { d.shadowColor = dark; d.shadowBlur = 36 * cam.dpr; }
+    poly(d, [pt(-T, GH, WALL), pt(-T, -T, WALL), pt(GW, -T, WALL), pt(GW, -T, 0), pt(GW, 0, -SLAB), pt(GW, GH, -SLAB), pt(0, GH, -SLAB), pt(-T, GH, 0)], dark);
+    d.shadowColor = 'rgba(0,0,0,0)'; d.shadowBlur = 0;
     d.globalCompositeOperation = 'destination-out';
     pool(d, pt(2.8, 13.4, 30), 205, 0.66, 0.97); // the lounge, its light spilling a little
     pool(d, pt(17.4, 7.2, 40), 125, 0.6, 0.3); // the server room, dimly

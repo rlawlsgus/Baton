@@ -42,6 +42,16 @@ func TestCharKey(t *testing.T) {
 		{"mee", "", false, false},
 		{"claudework", "", false, false},
 		{"character", "", false, false},
+		{"agent~2", "agent~2", false, true},
+		{"Agent-Explore~3-back", "agent-explore~3", true, true},
+		{"agent-general-purpose~99", "agent-general-purpose~99", false, true},
+		{"agent-explore~1", "", false, false},
+		{"agent-explore~02", "", false, false},
+		{"agent-explore~100", "", false, false},
+		{"agent-explore~", "", false, false},
+		{"me~2", "", false, false},
+		{"claude~2", "", false, false},
+		{"claude-work~2", "", false, false},
 	}
 	for _, c := range cases {
 		key, back, ok := charKey(c.base)
@@ -104,6 +114,10 @@ func TestLoadCharFolders(t *testing.T) {
 	writeChars(t, filepath.Join(dir, "me"), map[string][]byte{"walk-1.png": pic})
 	writeChars(t, filepath.Join(dir, "bob"), map[string][]byte{"stand.png": pic})
 	writeChars(t, filepath.Join(dir, "claude-back"), map[string][]byte{"stand.png": pic})
+	// Another look of a subagent, a folder and a picture; not of the others.
+	writeChars(t, filepath.Join(dir, "Agent-Explore~2"), map[string][]byte{"walk-1.png": pic})
+	writeChars(t, dir, map[string][]byte{"agent~3-back.png": pic, "me~2.png": pic})
+	writeChars(t, filepath.Join(dir, "claude~2"), map[string][]byte{"stand.png": pic})
 
 	type got struct {
 		key, pose string
@@ -130,6 +144,10 @@ func TestLoadCharFolders(t *testing.T) {
 		j("Claude", "run.png"):                     {"", "", 0, "name"},
 		"bob" + string(filepath.Separator):         {"", "", 0, "name"},
 		"claude-back" + string(filepath.Separator): {"", "", 0, "name"},
+		j("Agent-Explore~2", "walk-1.png"):         {"agent-explore~2", "walk", 1, ""},
+		"agent~3-back.png":                         {"agent~3", "back", 0, ""},
+		"me~2.png":                                 {"", "", 0, "name"},
+		"claude~2" + string(filepath.Separator):    {"", "", 0, "name"},
 	}
 	for name, w := range want {
 		if g, ok := all[name]; !ok {
@@ -456,6 +474,25 @@ func TestCharsSave(t *testing.T) {
 	if got := names(filepath.Join(dir, "agent-explore")); fmt.Sprint(got) != "[back-sit-work.png]" {
 		t.Errorf("agent-explore\\: %v", got)
 	}
+	// Its other look, a folder of its own.
+	if code, body, files := save(map[string]any{"key": "agent-explore~2", "poses": []poseReq{{"stand", [][]byte{pic}}}}); code != 200 {
+		t.Fatalf("another look: %d %s", code, body)
+	} else if got := names(filepath.Join(dir, "agent-explore~2")); fmt.Sprint(got) != "[stand.png]" {
+		t.Errorf("agent-explore~2\\: %v", got)
+	} else {
+		n := 0
+		for _, f := range files {
+			if f.Key == "agent-explore~2" && f.Pose == "stand" && f.Skip == "" {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("answer: %+v", files)
+		}
+	}
+	if code, body, _ := save(map[string]any{"key": "agent-explore~2", "reset": true}); code != 200 {
+		t.Fatalf("another look, reset: %d %s", code, body)
+	}
 
 	// Back to the drawn one: all of it goes, and the folder.
 	if code, body, _ := save(map[string]any{"key": "me", "reset": true}); code != 200 {
@@ -477,6 +514,8 @@ func TestCharsSave(t *testing.T) {
 		{map[string]any{"key": "Me", "poses": []poseReq{{"stand", [][]byte{pic}}}}, "bad_value"},
 		{map[string]any{"key": "me-back", "poses": []poseReq{{"stand", [][]byte{pic}}}}, "bad_value"},
 		{map[string]any{"key": "bob", "poses": []poseReq{{"stand", [][]byte{pic}}}}, "bad_value"},
+		{map[string]any{"key": "me~2", "poses": []poseReq{{"stand", [][]byte{pic}}}}, "bad_value"},
+		{map[string]any{"key": "agent~1", "poses": []poseReq{{"stand", [][]byte{pic}}}}, "bad_value"},
 		{map[string]any{"key": "me"}, "bad_value"},
 		{map[string]any{"key": "me", "poses": []poseReq{{"walk-1", [][]byte{pic}}}}, "bad_value"},
 		{map[string]any{"key": "me", "poses": []poseReq{{"walk-back", [][]byte{pic}}}}, "bad_value"},
