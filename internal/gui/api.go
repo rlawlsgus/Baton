@@ -123,6 +123,7 @@ func (s *Server) serveAPI(w http.ResponseWriter, r *http.Request) {
 		"office/popout":    s.apiOfficePopout,
 		"office/layout":    s.apiOfficeLayout,
 		"office/hide":      s.apiOfficeHide,
+		"office/away":      s.apiOfficeAway,
 		"desktop/apply":    s.apiDesktopApply,
 		"usage/refresh":    s.apiUsageRefresh,
 

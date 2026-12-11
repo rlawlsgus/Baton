@@ -140,7 +140,7 @@ func (t *Tracker) discover(now time.Time) {
 
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.dirs, t.accounts, t.partial = src.Dirs, src.Accounts, src.Partial
+	t.dirs, t.accounts, t.partial, t.away = src.Dirs, src.Accounts, src.Partial, src.Away
 	t.hiddenS, t.hiddenF = setOf(src.HiddenSessions, strings.ToLower), setOf(src.HiddenFloors, floorKey)
 	t.parents, t.later, t.archived = src.Parents, src.Later, src.Archived
 	// /clear (or /resume) in a running Claude Code: its process, or its
@@ -571,6 +571,7 @@ func (t *Tracker) updateBuilding() {
 				s.Parent, s.ParentKind, s.ParentTitle, strings.Join(s.HiddenParts, ","))
 		}
 	}
+	w(t.away) // the user going home or coming back is news too
 	if d := h.Sum64(); d != t.bDigest {
 		t.bDigest, t.dirty = d, true
 	}

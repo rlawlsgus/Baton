@@ -172,7 +172,7 @@
 .of-live[hidden] { display: none; }
 .of-live i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .of-live.ok i { animation: of-pulse 1.6s ease-in-out infinite; }
-button.btn.of-pop, button.btn.of-tbtn { font-size: 12.5px; padding: 3px 11px; box-shadow: var(--shadow); white-space: nowrap; flex: none; }
+button.btn.of-pop, button.btn.of-tbtn, button.btn.of-clock { font-size: 12.5px; padding: 3px 11px; box-shadow: var(--shadow); white-space: nowrap; flex: none; }
 button.btn.of-tbtn { padding: 6px 11px; }
 button.btn.of-tbtn[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
 button.btn.of-tbtn[hidden] { display: none; }
@@ -211,6 +211,8 @@ button.btn.of-tbtn[hidden] { display: none; }
 .of-person { display: flex; gap: 10px; padding: 8px 6px; border-top: 1px solid var(--line); cursor: pointer; align-items: flex-start; border-radius: 8px; }
 .of-person:first-child { border-top: 0; }
 .of-person:hover { background: var(--off-soft); }
+.of-person.away { cursor: default; opacity: .72; }
+.of-person.away:hover { background: none; }
 .of-av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; flex: none;
   box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .12); }
 .of-av.pic { overflow: hidden; }

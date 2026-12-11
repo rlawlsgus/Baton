@@ -116,6 +116,52 @@ func (s *Server) apiOfficeLayout(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
+// apiOfficeAway is the office's clock in and clock out: {"away":true} when
+// the user goes home (their person leaves; once nobody there has work left
+// the lights go out but for the servers and the lounge), {"away":false}
+// when they are back. Every window showing the office follows at once.
+// It answers {"away": when they went, or ""}.
+func (s *Server) apiOfficeAway(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Away *bool `json:"away"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	if !s.officeOn() {
+		fail(w, http.StatusNotFound, "office_off", "the office is turned off", "")
+		return
+	}
+	if req.Away == nil {
+		fail(w, http.StatusBadRequest, "bad_value", "away must be true or false", "")
+		return
+	}
+	var away string
+	if _, err := config.Update(s.opt.Paths.Config(), s.opt.Paths.ConfigLock(), func(c *config.Config) error {
+		if c.OfficeView == nil {
+			c.OfficeView = &config.OfficeView{}
+		}
+		switch {
+		case !*req.Away:
+			c.OfficeView.Away = ""
+		case c.OfficeView.Away == "": // gone already: since then
+			c.OfficeView.Away = time.Now().UTC().Format(time.RFC3339)
+		}
+		c.OfficeView = c.OfficeView.Normalized()
+		if c.OfficeView != nil {
+			away = c.OfficeView.Away
+		}
+		return nil
+	}); err != nil {
+		fail(w, http.StatusInternalServerError, "config", err.Error(), "")
+		return
+	}
+	if tr := s.officeTracker(); tr != nil {
+		tr.Refresh()
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"away": away})
+}
+
 // officeHide is one thing hidden from the office, or shown again: a session
 // (by id) or a floor (by its project folder).
 type officeHide struct {
@@ -222,6 +268,7 @@ func (s *Server) officeSources() office.Sources {
 	}
 	if cfg, _ := config.Load(p.Config()); cfg.OfficeView != nil {
 		src.HiddenSessions, src.HiddenFloors = cfg.OfficeView.HiddenSessions, cfg.OfficeView.HiddenFloors
+		src.Away = cfg.OfficeView.Away
 	}
 	src.Parents, src.Later, src.Archived = s.officeLinks()
 	for _, j := range s.cache.journals(p.RunsDir()) {

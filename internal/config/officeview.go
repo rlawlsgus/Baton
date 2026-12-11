@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // OfficeView is how the window's office tab looks: the width of its side
@@ -18,6 +19,10 @@ type OfficeView struct {
 	// by project key (the folder in lower case), sessions by id. Newest last.
 	HiddenFloors   []string `json:"hidden_floors,omitempty"`
 	HiddenSessions []string `json:"hidden_sessions,omitempty"`
+	// Away is when the user went home (the office's clock out button), in
+	// RFC 3339; "" while they are at work. Their person leaves the office,
+	// and its lights go out once nobody there has work left.
+	Away string `json:"away,omitempty"`
 }
 
 // OfficePanes are the office's two side columns in one window, in CSS px
@@ -79,7 +84,10 @@ func (v *OfficeView) Normalized() *OfficeView {
 	n := OfficeView{Tab: v.Tab.Clamp(), Popout: v.Popout.Clamp()}
 	n.HiddenSessions = tidyList(v.HiddenSessions, OfficeHiddenSessionsMax, func(s string) bool { return officeSessionRx.MatchString(s) })
 	n.HiddenFloors = tidyList(v.HiddenFloors, OfficeHiddenFloorsMax, func(s string) bool { return len(s) <= officeFloorKeyMax })
-	if n.Tab == (OfficePanes{}) && n.Popout == (OfficePanes{}) && len(n.HiddenSessions) == 0 && len(n.HiddenFloors) == 0 {
+	if at, err := time.Parse(time.RFC3339, strings.TrimSpace(v.Away)); err == nil {
+		n.Away = at.UTC().Format(time.RFC3339)
+	}
+	if n.Tab == (OfficePanes{}) && n.Popout == (OfficePanes{}) && len(n.HiddenSessions) == 0 && len(n.HiddenFloors) == 0 && n.Away == "" {
 		return nil
 	}
 	return &n

@@ -392,6 +392,12 @@ search room. *Pop out* opens the office in a window of its own.
   every conversation of a project has been deleted from every Claude Code folder baton knows,
   its number goes to the next new project; a project whose conversations are only old keeps
   its floor, and a floor in the building never moves.
+- **Clock out.** *Clock out* over the office sends you home: you wave and leave by the
+  elevator. Claude does not go home with you: it finishes what it is doing, then rests in the
+  lounge, and once nobody on the floor has work left the devices and the lights go off, all but
+  the servers, the lounge and the windows. Work coming in puts the lights on again while it
+  lasts. *Clock in* brings you back to your desk and the lights on. baton remembers it, in every
+  window, across restarts.
 - **Side columns.** Drag the splitter beside the floor guide or the panel to resize it,
   double-click it to reset it, or use the keyboard on it (←/→, Shift for bigger steps,
   Home/End, Enter to fold or unfold). baton remembers the widths, for the tab and the pop-out
@@ -768,7 +774,7 @@ baton keeps its data in `%LOCALAPPDATA%\baton` (`BATON_HOME` changes this):
   own `%USERPROFILE%\.claude` and in every account's profile, plus baton's own sessions. It
   installs nothing into Claude Code and changes none of its files; its files are `office.json`
   (the floor numbers) in baton's data folder and the `office_view` entry in `config.json` (the
-  column widths and what you hid); your own characters are in the `characters` folder, which
+  column widths, what you hid and when you clocked out); your own characters are in the `characters` folder, which
   *Open folder* or the character window makes when it is not there (opening it also lays out
   baton's examples in `characters\examples`). It works only while the office is on screen. It
   shows conversations baton does not run too (a terminal, VS Code, the desktop app), but not

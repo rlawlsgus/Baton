@@ -229,6 +229,10 @@
   new MutationObserver(() => theme()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   let seq = 0, skew = 0, me = '', building = null, view = null, acctOrder = [];
+  // When the user went home (the clock out button; the server keeps it, so
+  // every window agrees), '' while they are at work. awayPin keeps what a
+  // click here just set for a moment, over a poll answered before it.
+  let away = '', awayPin = null;
   let follow = true, pinned = '';
   let notice = ''; // '', 'off', 'gone', 'expired', 'retry'
   const actors = new Map();
@@ -1265,7 +1269,7 @@
     const flip = a.face === 'sw' || a.face === 'nw';
     const walking = a.moving;
     const sit = !walking && a.body === 'sit';
-    const arms = walking ? 'walk' : a.kind === 'me' ? (a.flash && a.flash.until > now ? 'type' : 'rest') : a.arms;
+    const arms = walking ? 'walk' : a.kind === 'me' && sit ? (a.flash && a.flash.until > now ? 'type' : 'rest') : a.arms;
     g.save();
     g.translate(wx, wy);
     g.globalAlpha = a.alpha;
@@ -1649,7 +1653,12 @@
     a.fast = false;
     if (s.state !== 'error' && s.state !== 'working') a.mood = '';
     a.cur = { settle: true, act: actOf(s.state), tool: s.tool, detail: s.detail, git: s.git, room: s.room, arrived: false, until: 0 };
-    if (a.kind === 'me') { arrive(a, now); return; }
+    if (a.kind === 'me') {
+      // The user sits at their desk; back from home, they walk there first.
+      if (Math.hypot(a.x - SEAT_ME.px, a.y - SEAT_ME.py) > 0.05) goTo(a, 'desk');
+      if (!a.path.length) arrive(a, now);
+      return;
+    }
     if (s.state === 'leaving') { a.leaving = true; goTo(a, 'elevator', true); }
     else { a.leaving = false; goTo(a, roomFor(a, s.room)); } // back after all (a handover can return)
     if (!a.path.length) arrive(a, now);
@@ -1795,6 +1804,8 @@
     if (Array.isArray(r.accounts)) acctOrder = r.accounts;
     building = r.building || null;
     settleHidden();
+    let nextAway = r.away || '';
+    if (awayPin && performance.now() < awayPin.until && !!nextAway !== !!awayPin.away) nextAway = awayPin.away;
     // A vacated floor number went to another project: whether that floor's
     // card was open was about the old one.
     for (const f of (building && building.floors) || []) {
@@ -1807,6 +1818,7 @@
     const now = performance.now();
     if (!v) {
       view = null;
+      away = nextAway;
       for (const a of [...actors.values()]) dropActor(a);
       log.length = 0;
       seq = r.seq || 0;
@@ -1819,10 +1831,12 @@
     if (fresh) {
       if (old && old.floor !== v.floor) ride(old.floor, v.floor);
       view = v;
+      away = nextAway;
+      lights.snap = true; // as they are now, not fading
       for (const a of [...actors.values()]) dropActor(a);
       freeSpots();
       for (const s of cast(v)) if (s.state !== 'leaving') makeActor(s, 'place');
-      if (!v.actors || !v.actors.some((s) => s.kind === 'me')) makeActor({ id: 'me', kind: 'me', label: me, room: 'desk', state: 'idle' }, 'place');
+      if (!away && !actors.has('me')) makeActor(meSnap(), 'place');
       // A remark made a moment ago is still in the air.
       if (v.say && v.say.text && serverNow() - Date.parse(v.say.t) < 6000) {
         const a = actors.get(v.say.actor);
@@ -1832,6 +1846,7 @@
       for (const ev of r.events || []) addLog(ev);
     } else {
       view = v;
+      setAway(nextAway);
       reconcile(v, now);
       for (const ev of r.events || []) {
         if (ev.seq && ev.seq <= seq) continue;
@@ -1842,6 +1857,51 @@
     if (typeof r.seq === 'number') seq = r.seq;
     lift.floor = v.floor;
     renderAll();
+  }
+  const meSnap = () => (view && (view.actors || []).find((s) => s.kind === 'me')) || { id: 'me', kind: 'me', label: me, room: 'desk', state: 'idle' };
+  // setAway: the user goes home, or comes back. Going, their person waves
+  // and leaves by the elevator; back, they come up in it and walk to their
+  // desk (or, not gone yet, turn round).
+  function setAway(next) {
+    next = next || '';
+    if (!!next === !!away) { away = next; return; }
+    away = next;
+    renderClock();
+    const m = actors.get('me');
+    if (away) {
+      if (m && !m.leaving) { m.leaving = true; m.path = []; m.cur = null; m.queue = [{ act: 'leave', room: 'elevator', flash: ['leave', t('office_b_leave'), 6] }]; }
+      return;
+    }
+    if (!view) return;
+    if (m && (m.car === 'enter' || m.car === 'ride')) dropActor(m); // in the car already: it goes, a new one comes
+    const back = actors.get('me');
+    if (back) { back.leaving = false; back.queue = []; back.path = []; back.cur = null; back.settled = ''; back.flash = null; return; }
+    const a = makeActor(meSnap(), 'arrive');
+    a.queue = [{ act: 'arrive', flash: ['note', t('office_b_hello'), 3] }];
+  }
+  // The clock out (or in) button over the stage.
+  let clockBusy = false;
+  function renderClock() {
+    if (!els.clock) return;
+    const set = (el, k, v) => { if (el[k] !== v) el[k] = v; }; // as it is: no flicker under the pointer
+    set(els.clock.firstChild, 'textContent', away ? '☀️ ' : '🌙 ');
+    set(els.clock.lastChild, 'textContent', t(away ? 'office_clock_in' : 'office_clock_out'));
+    set(els.clock, 'title', t(away ? 'office_clock_in_tip' : 'office_clock_out_tip'));
+    set(els.clock, 'disabled', clockBusy);
+  }
+  function clockToggle() {
+    if (clockBusy) return;
+    clockBusy = true;
+    renderClock();
+    const want = !away;
+    opts.away(want).then((r) => {
+      const at = (r && r.away) || '';
+      awayPin = { away: at, until: performance.now() + 4000 };
+      setAway(at);
+      peopleKey = '';
+      if (running()) renderPanel();
+    }).catch((e) => { if (opts.error) opts.error(e); })
+      .finally(() => { clockBusy = false; renderClock(); });
   }
   // reconcile: people who are new arrive by the elevator, people gone leave
   // by it, and a new account on the main seat is a change of shift.
@@ -1878,7 +1938,7 @@
   const MAX_AGENTS = 12;
   function cast(v) {
     let n = 0;
-    return (v.actors || []).filter((s) => s.kind !== 'agent' || ++n <= MAX_AGENTS);
+    return (v.actors || []).filter((s) => (s.kind !== 'agent' || ++n <= MAX_AGENTS) && !(away && s.kind === 'me'));
   }
   function moreAgents(v) {
     if (!v) return 0;
@@ -2034,38 +2094,27 @@
           for (let k = 0; k < n && u < w - 2; k++) { const lw = 3 + rr() * 8; g.fillStyle = P.code[(rr() * P.code.length) | 0]; g.fillRect(u, y, Math.min(lw, w - u), 1.4); u += lw + 1.5; }
         }
         if (P.night) { g.fillStyle = 'rgba(125,211,252,.10)'; g.fillRect(1.5, 1.5, w, 21); }
-      } else if ((now / 600 | 0) % 2 === 0) {
+      } else if (!lights.out && (now / 600 | 0) % 2 === 0) {
         g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(4, 5, 1.2, 2.6);
       }
       g.restore();
       if (on && P.night) glow(g, pt(p.x + 0.5, p.y + 0.4, 38), 34, 'rgba(110,190,255,.20)');
     },
     rack(g, p, now) {
-      const fast = busyIn('server');
-      const tt = now / 1000;
-      g.save(); rackFace(g, p);
-      for (let row = 0; row < 9; row++) {
-        for (let k = 0; k < 3; k++) {
-          const seed = hash(p.id + row + ':' + k);
-          const rate = fast ? 5 + (seed % 5) : 0.6 + (seed % 7) / 6;
-          const on = Math.sin(tt * rate * Math.PI + seed) > (fast ? -0.2 : 0.3);
-          g.fillStyle = on ? P.led[seed % P.led.length] : 'rgba(255,255,255,.08)';
-          g.fillRect(4 + k * 3.2, 9 + row * 9 - 5, 1.8, 1.8);
-        }
-      }
-      g.restore();
+      const fast = rackLeds(g, p, now);
       if (P.night) glow(g, p.front === 'y' ? pt(p.x + 0.5, p.y + 1, 40) : pt(p.x + 1, p.y + 0.5, 40), 26, fast ? 'rgba(74,222,128,.14)' : 'rgba(96,165,250,.08)');
     },
     kiosk(g, p, now) {
       const on = deskNear(p.x - 1, p.y);
       const tt = now / 1000;
-      const k = on ? 0.35 + Math.sin(tt * 4) * 0.15 : P.night ? 0.12 : 0;
+      const k = on ? 0.35 + Math.sin(tt * 4) * 0.15 : P.night && !lights.out ? 0.12 : 0;
       if (k > 0) poly(g, [pt(p.x + 0.26, p.y + 0.24, 64), pt(p.x + 0.76, p.y + 0.24, 64), pt(p.x + 0.76, p.y + 0.76, 64), pt(p.x + 0.26, p.y + 0.76, 64)], 'rgba(255,255,255,' + k + ')');
-      if (P.night) glow(g, pt(p.x + 0.5, p.y + 0.5, 60), 30, 'rgba(127,216,255,.16)');
+      if (P.night && (on || !lights.out)) glow(g, pt(p.x + 0.5, p.y + 0.5, 60), 30, 'rgba(127,216,255,.16)');
     },
     globe(g, p, now) {
       const c = pt(p.x + 0.5, p.y + 0.5);
-      const spin = deskNear(p.x - 1, p.y) ? now / 900 : now / 6000;
+      // Turning slowly while the lights are on; it stops where it was.
+      const spin = deskNear(p.x - 1, p.y) ? now / 900 : (lights.out ? lights.outAt : now) / 6000;
       ellipse(g, c[0], c[1], 9, 4.2, P.brass);
       line(g, [c[0], c[1] - 1], [c[0], c[1] - 24], P.brass, 2);
       const cy = c[1] - 38, r = 13;
@@ -2092,14 +2141,102 @@
       }
       g.globalAlpha = 1;
     },
-    lamp(g, p) { if (P.night) glow(g, pt(p.x + 0.5, p.y + 0.5, 56), 60, 'rgba(255,210,130,.22)'); },
-    rtable(g, p) { if (P.night) glow(g, pt(p.x + 1, p.y + 1, 32), 46, 'rgba(255,210,130,.18)'); },
+    // The lounge's lamp stays on with the lights out (by day too).
+    lamp(g, p) { const k = P.night ? 1 : lights.k; if (k > 0) glow(g, pt(p.x + 0.5, p.y + 0.5, 56), 60, 'rgba(255,210,130,' + (0.22 * k).toFixed(3) + ')'); },
+    rtable(g, p) { if (P.night && !lights.out) glow(g, pt(p.x + 1, p.y + 1, 32), 46, 'rgba(255,210,130,.18)'); },
     udesk(g, p) {
-      if (!P.night) return;
-      if (p.who === 'me') glow(g, pt(p.x + 0.31, p.y + 0.57, 38), 40, 'rgba(255,210,130,.22)');
+      if (!P.night || lights.out) return;
+      if (p.who === 'me' && !away) glow(g, pt(p.x + 0.31, p.y + 0.57, 38), 40, 'rgba(255,210,130,.22)');
       glow(g, pt(p.x + 1, p.y + 0.5, 34), 36, 'rgba(110,190,255,.14)');
     },
   };
+  // rackLeds: a rack's lights, quick while someone works at the servers.
+  // Says whether they are quick.
+  function rackLeds(g, p, now) {
+    const fast = busyIn('server');
+    const tt = now / 1000;
+    g.save(); rackFace(g, p);
+    for (let row = 0; row < 9; row++) {
+      for (let k = 0; k < 3; k++) {
+        const seed = hash(p.id + row + ':' + k);
+        const rate = fast ? 5 + (seed % 5) : 0.6 + (seed % 7) / 6;
+        const on = Math.sin(tt * rate * Math.PI + seed) > (fast ? -0.2 : 0.3);
+        g.fillStyle = on ? P.led[seed % P.led.length] : 'rgba(255,255,255,.08)';
+        g.fillRect(4 + k * 3.2, 9 + row * 9 - 5, 1.8, 1.8);
+      }
+    }
+    g.restore();
+    return fast;
+  }
+
+  // ---- lights out ------------------------------------------------------------------------------
+  // The user gone home (away) and nobody on this floor with work left, the
+  // lights go out, the devices first: only the servers, the lounge (where
+  // Claude rests) and the windows keep their light. Work coming in, or the
+  // user back, puts them on again. k: how dark it is (0 lit, 1 out).
+  const lights = { k: 0, out: false, quiet: 0, outAt: 0, snap: true };
+  // workLeft: someone here still has something to do (Claude at work, a
+  // subagent, anyone on the way somewhere), or the user is not out of the
+  // door yet.
+  function workLeft() {
+    for (const a of actors.values()) {
+      if (a.kind === 'me' || a.ghost || a.moving || a.path.length || a.queue.length || a.car) return true;
+      if (a.snap && a.snap.state !== 'idle') return true;
+      if (a.cur && !a.cur.settle) return true; // still doing what it did
+    }
+    return false;
+  }
+  function stepLights(dt, now) {
+    const want = !!away && !workLeft();
+    // Out after a moment of quiet: a pause between two steps is no end of work.
+    lights.quiet = want ? lights.quiet + dt : 0;
+    const out = want && (lights.snap || lights.quiet > 1.5);
+    if (out && !lights.out) lights.outAt = now;
+    lights.out = out;
+    const to = out ? 1 : 0;
+    if (lights.snap) lights.k = to;
+    else lights.k = to > lights.k ? Math.min(to, lights.k + dt / 1.8) : Math.max(to, lights.k - dt / 0.45);
+    lights.snap = false;
+  }
+  // drawDark lays the dark over the office: the building's outline, but for
+  // the lounge, the windows and, dimly, the server room. The servers' lights
+  // are drawn again over it.
+  let darkC = null;
+  function drawDark(g, now) {
+    const k = lights.k;
+    if (k <= 0.002) return;
+    if (!darkC) darkC = document.createElement('canvas');
+    if (darkC.width !== canvas.width || darkC.height !== canvas.height) { darkC.width = canvas.width; darkC.height = canvas.height; }
+    const d = darkC.getContext('2d');
+    d.setTransform(1, 0, 0, 1, 0, 0);
+    d.globalCompositeOperation = 'source-over';
+    d.clearRect(0, 0, darkC.width, darkC.height);
+    d.setTransform(cam.S, 0, 0, cam.S, cam.tx, cam.ty);
+    const T = 0.22; // the walls' thickness
+    poly(d, [pt(-T, GH, WALL), pt(-T, -T, WALL), pt(GW, -T, WALL), pt(GW, -T, 0), pt(GW, 0, -SLAB), pt(GW, GH, -SLAB), pt(0, GH, -SLAB), pt(-T, GH, 0)],
+      'rgba(6,10,26,' + (k * (P.night ? 0.62 : 0.6)).toFixed(3) + ')');
+    d.globalCompositeOperation = 'destination-out';
+    pool(d, pt(2.8, 13.4, 30), 205, 0.66, 0.97); // the lounge, its light spilling a little
+    pool(d, pt(17.4, 7.2, 40), 125, 0.6, 0.3); // the server room, dimly
+    d.fillStyle = 'rgba(0,0,0,.85)';
+    for (const x0 of [6.5, 10.25]) { d.save(); onFaceY(d, x0, 0, 80); d.fillRect(0, 0, 3.25 * HW, 50); d.restore(); }
+    d.save(); onWallL(d, 13.9, 80); d.fillRect(0, 0, 2.6 * HW, 50); d.restore();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(darkC, 0, 0);
+    g.setTransform(cam.S, 0, 0, cam.S, cam.tx, cam.ty);
+    g.save(); g.globalAlpha = k;
+    for (const p of props) if (p.type === 'rack') rackLeds(g, p, now);
+    g.restore();
+    glow(g, pt(17.4, 7, 30), 110, 'rgba(96,165,250,' + (0.1 * k).toFixed(3) + ')');
+  }
+  // pool: a soft round of light (squashed to lie on the floor) cut out of the dark.
+  function pool(d, c, r, squash, a) {
+    d.save(); d.translate(c[0], c[1]); d.scale(1, squash);
+    const grad = d.createRadialGradient(0, 0, 0, 0, 0, r);
+    grad.addColorStop(0, 'rgba(0,0,0,' + a + ')'); grad.addColorStop(0.5, 'rgba(0,0,0,' + a + ')'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    d.fillStyle = grad; d.fillRect(-r, -r, r * 2, r * 2);
+    d.restore();
+  }
   function deskNear(x, y) {
     for (const a of actors.values()) if (a.spot && a.spot.x === x && a.spot.y === y && !a.moving) return true;
     return false;
@@ -2209,6 +2346,7 @@
       const dt = Math.min(0.1, (now - (lastTs || now)) / 1000);
       lastTs = now;
       for (const a of [...actors.values()]) { tick(a, dt, now); if (a.gone) dropActor(a); }
+      stepLights(dt, now);
       const was = lift.open;
       moveLift(dt, now);
       const moving = lift.open !== was || [...actors.values()].some((a) => a.moving || a.fade);
@@ -2238,6 +2376,7 @@
       if (PAINT[p.type]) blit(g, getSprite(p.id + (p.type === 'udesk' ? me : ''), propBounds(p), (pg) => PAINT[p.type](pg, p)));
       if (LIVE[p.type]) LIVE[p.type](g, p, now);
     }
+    drawDark(g, now);
     placeDom(now);
   }
 
@@ -2354,6 +2493,7 @@
   // ---- panels ------------------------------------------------------------------------------------
   function renderAll() {
     if (!root) return;
+    renderClock(); // away may have come with a new view, or with none
     renderStage();
     renderSide();
     renderPanel();
@@ -2705,7 +2845,7 @@
     if (key !== panelKey) { panelKey = key; renderFacts(v); }
     // The list is rebuilt when someone changes; the time each has been at it
     // is brought up to date in place (a rebuild every second loses clicks).
-    const pk = JSON.stringify([v && v.actors, v && v.more_agents, v && v.say, [...actors.keys()], langOf()]);
+    const pk = JSON.stringify([v && v.actors, v && v.more_agents, v && v.say, [...actors.keys()], away, langOf()]);
     if (pk !== peopleKey) { peopleKey = pk; renderPeople(v); }
     else for (const [el, a] of peopleMeta) { const tx = metaText(a); if (el.textContent !== tx) el.textContent = tx; el.hidden = !tx; }
     const lk = [log.length, log.length && log[0].seq, log.length && log[0].t, langOf()].join('|');
@@ -2735,7 +2875,10 @@
       h('span', { class: 'of-todo-box', text: td.status === 'completed' ? '✓' : td.status === 'in_progress' ? '•' : '' }), h('span', { text: td.text || '' }))));
   }
   function renderPeople(v) {
-    const people = [...actors.values()].filter((a) => a.snap && !a.ghost).sort((p, q) => order(p) - order(q));
+    const people = [...actors.values()].filter((a) => a.snap && !a.ghost);
+    // Gone home: still listed, as gone.
+    if (v && away && !actors.has('me')) people.push({ kind: 'me', away: true, look: lookFor({ kind: 'me', id: 'me' }), snap: { id: 'me', kind: 'me', label: me, state: 'away', since: away } });
+    people.sort((p, q) => order(p) - order(q));
     const more = moreAgents(v);
     const working = people.filter((a) => a.kind !== 'me').length + more;
     els.peopleN.textContent = v ? t('office_people_n', { n: working }) : '';
@@ -2773,13 +2916,14 @@
     else if (st === 'asking') doing = '❓ ' + (s.detail || t('office_b_ask'));
     else if (st === 'talking' && view && view.say && view.say.actor === s.id) doing = '💬 ' + view.say.text;
     else if (st === 'error') doing = '⚠️ ' + (s.detail || (s.tool ? t('office_l_fail', { d: s.tool }) : t('office_st_error')));
+    else if (st === 'away') doing = '🌙 ' + t('office_away');
     else if (st === 'idle') doing = a.kind === 'me' ? '💻 ' + t('office_room_desk') : waits ? '🪑 ' + t('office_wait') : room === 'seat' ? '🪑 ' + t('office_room_seat') : '☕ ' + t('office_room_lounge');
     else doing = (ROOM_ICON[room] || '') + ' ' + (room ? t('office_room_' + room) : '');
     const meta = h('div', { class: 'of-person-meta', text: metaText(a) });
     meta.hidden = !meta.textContent;
     peopleMeta.push([meta, a]);
     const canFocus = a.kind === 'claude' && view && view.window && view.run_id && opts.focus;
-    return h('div', { class: 'of-person', title: s.desc || '', onclick: () => { centerOn(a); hilite(a); } },
+    return h('div', { class: 'of-person' + (a.away ? ' away' : ''), title: s.desc || '', onclick: () => { if (!a.away) { centerOn(a); hilite(a); } } },
       avatar(a),
       h('div', { class: 'of-person-body' },
         h('div', { class: 'of-person-head' },
@@ -2870,6 +3014,7 @@
     els.title = h('div', { class: 'of-title' });
     els.live = h('span', { class: 'of-live pill off' });
     els.pop = opts.popout && !opts.standalone ? h('button', { class: 'btn of-pop', title: t('office_popout_tip'), onclick: () => opts.popout() }, '↗ ', h('span', { text: t('office_popout') })) : null;
+    els.clock = opts.away ? h('button', { class: 'btn of-clock', type: 'button', onclick: clockToggle }, h('span'), h('span')) : null;
     // The buttons that open a side column over the stage, when it is out of
     // the grid (folded, or no room for it).
     const drawerBtn = (k, icon) => {
@@ -2890,7 +3035,7 @@
     els.hint = h('div', { class: 'of-hint' });
     // The bar over the stage: the title gives way to the buttons on the right.
     const bar = h('div', { class: 'of-bar' }, h('div', { class: 'of-topleft' }, els.guideBtn, els.title),
-      h('div', { class: 'of-topright' }, els.panelBtn, els.live, els.pop));
+      h('div', { class: 'of-topright' }, els.panelBtn, els.live, els.clock, els.pop));
     els.stage = h('div', { class: 'of-stage' }, canvas, els.layer, bar, els.lift, els.zoom, els.hint, els.retry, els.notice);
     els.floors = h('div', { class: 'of-floors' });
     els.sideHead = h('div', { class: 'of-side-head' });
@@ -2939,6 +3084,7 @@
     els.legend.replaceChildren(...legend());
     els.retry.textContent = t('office_reconnect');
     if (els.pop) { els.pop.title = t('office_popout_tip'); els.pop.lastChild.textContent = t('office_popout'); }
+    renderClock();
     els.guideBtn.lastChild.textContent = t('office_guide_btn');
     els.guideBtn.title = t('office_guide_tip');
     els.panelBtn.lastChild.textContent = t('office_panel_btn');

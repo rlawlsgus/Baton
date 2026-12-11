@@ -69,6 +69,9 @@ type Sources struct {
 	// key (ProjectKey). Follow mode skips them; they stay listed, flagged.
 	HiddenSessions []string
 	HiddenFloors   []string
+	// Away is when the user went home (config's office_view), "" while at
+	// work: the page sends their person home and puts the lights out.
+	Away string
 	// Parents: a conversation -> the one that started it (the desktop app
 	// starts sessions from another), by id in lower case.
 	Parents map[string]string
@@ -120,6 +123,8 @@ type Response struct {
 	// Accounts are the account ids in accounts.json order, which account
 	// colours (and account_index) go by.
 	Accounts []string `json:"accounts"`
+	// Away is when the user went home (Sources.Away), "" while at work.
+	Away string `json:"away,omitempty"`
 }
 
 // Building is every project folder as a floor.
@@ -215,6 +220,7 @@ type Tracker struct {
 	scanned   bool
 	floors    *floors
 	partial   bool                 // Sources.Partial, last look around
+	away      string               // Sources.Away, last look around
 	hiddenS   map[string]bool      // sessions the user hid
 	hiddenF   map[string]bool      // floors (project keys) the user hid
 	parents   map[string]string    // Sources.Parents
@@ -394,7 +400,7 @@ func (t *Tracker) Poll(ctx context.Context, q Query) Response {
 // poll with since 0 and none to show waits for news.
 func (t *Tracker) answer(s *session, since int64, reset bool, now time.Time) Response {
 	r := Response{Reset: reset, Me: t.opt.Me, Now: utc(now), Building: t.building, Events: []Event{},
-		Accounts: append([]string{}, t.accounts...)}
+		Accounts: append([]string{}, t.accounts...), Away: t.away}
 	if s == nil {
 		return r
 	}

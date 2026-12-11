@@ -47,6 +47,13 @@ func TestOfficeViewNormalize(t *testing.T) {
 	if (&OfficeView{HiddenFloors: []string{" "}}).Normalized() != nil {
 		t.Fatal("an empty view is kept")
 	}
+	// Away: a time, kept in UTC; anything else is dropped.
+	if v := (&OfficeView{Away: "2026-12-11T18:30:00+09:00"}).Normalized(); v == nil || v.Away != "2026-12-11T09:30:00Z" {
+		t.Fatalf("away: %+v", v)
+	}
+	if v := (&OfficeView{Away: "yesterday"}).Normalized(); v != nil {
+		t.Fatalf("away not a time: %+v", v)
+	}
 
 	// Whatever is broken in it, the rest of the file still loads.
 	for _, bad := range []string{`"nope"`, `5`, `[1,2]`, `{"tab":"wide","hidden_sessions":"` + a + `"}`, `{"tab":{"left":"x"},"popout":{"right":280}}`} {

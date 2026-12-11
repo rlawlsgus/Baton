@@ -140,3 +140,82 @@ func jsonString(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
 }
+
+// The office's clock out and clock in: kept in config.json, and in every
+// poll's answer, at once (a poll being held is answered).
+func TestOfficeAway(t *testing.T) {
+	r := newRig(t)
+	t.Cleanup(r.srv.Close)
+	r.login()
+	if code, body := r.do("POST", "/api/office/away", `{"away":true}`, nil); code != http.StatusNotFound || !strings.Contains(body, "office_off") {
+		t.Fatalf("while off: %d %s", code, body)
+	}
+	if code, _ := r.do("POST", "/api/config", `{"key":"office","value":"true"}`, nil); code != 200 {
+		t.Fatalf("turning the office on: %d", code)
+	}
+	for _, bad := range []string{`{}`, `{"away":"yes"}`, `{"away":true,"x":1}`} {
+		if code, body := r.do("POST", "/api/office/away", bad, nil); code != http.StatusBadRequest {
+			t.Fatalf("%s: %d %s", bad, code, body)
+		}
+	}
+	away := func() string {
+		code, body := r.do("GET", "/api/office?since=0&wait=0", "", nil)
+		var resp office.Response
+		if err := json.Unmarshal([]byte(body), &resp); code != 200 || err != nil {
+			t.Fatalf("office: %d %s", code, body)
+		}
+		return resp.Away
+	}
+	if a := away(); a != "" {
+		t.Fatalf("away before going: %q", a)
+	}
+
+	// A poll held for news is answered when the user goes.
+	held := make(chan string, 1)
+	go func() {
+		_, body := r.do("GET", "/api/office?since=0&wait=1", "", nil)
+		held <- body
+	}()
+	time.Sleep(300 * time.Millisecond)
+	before := time.Now().UTC().Add(-time.Second)
+	code, body := r.do("POST", "/api/office/away", `{"away":true}`, nil)
+	var got struct{ Away string }
+	_ = json.Unmarshal([]byte(body), &got)
+	at, err := time.Parse(time.RFC3339, got.Away)
+	if code != 200 || err != nil || at.Before(before) || at.After(time.Now().Add(time.Second)) {
+		t.Fatalf("going: %d %s", code, body)
+	}
+	select {
+	case b := <-held:
+		if !strings.Contains(b, `"away":"`+got.Away+`"`) {
+			t.Fatalf("held poll: %s", b)
+		}
+	case <-time.After(8 * time.Second):
+		t.Fatal("the held poll was not answered")
+	}
+	if cfg, _ := config.Load(r.paths.Config()); cfg.OfficeView == nil || cfg.OfficeView.Away != got.Away {
+		t.Fatalf("config: %+v", cfg.OfficeView)
+	}
+	// Going again keeps when they went.
+	time.Sleep(1100 * time.Millisecond)
+	if code, body := r.do("POST", "/api/office/away", `{"away":true}`, nil); code != 200 || !strings.Contains(body, got.Away) {
+		t.Fatalf("going again: %d %s", code, body)
+	}
+	if a := away(); a != got.Away {
+		t.Fatalf("poll: %q, want %q", a, got.Away)
+	}
+
+	// Back: nothing is left in config.json.
+	if code, body := r.do("POST", "/api/office/away", `{"away":false}`, nil); code != 200 || body != `{"away":""}`+"\n" && body != `{"away":""}` {
+		t.Fatalf("back: %d %q", code, body)
+	}
+	if cfg, _ := config.Load(r.paths.Config()); cfg.OfficeView != nil {
+		t.Fatalf("config after coming back: %+v", cfg.OfficeView)
+	}
+	for i := 0; away() != ""; i++ {
+		if i == 50 {
+			t.Fatal("still away in the poll")
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
