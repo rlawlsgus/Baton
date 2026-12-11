@@ -6,11 +6,14 @@
 // The server (internal/office) reads the transcripts and answers /api/office
 // with a snapshot of the session in view plus what happened since the page
 // last asked. Here those become Claude and its subagents walking between
-// rooms. All the art is drawn in code (no image files, no fonts), and no
-// markup is ever built from strings: the page's CSP allows neither.
+// rooms. All the art is drawn in code (no image files, no fonts), but for
+// the pictures the user may put in place of the people (Settings shows the
+// folder), and no markup is ever built from strings: the page's CSP allows
+// neither.
 //
 // app.js mounts it: BatonOffice.mount(container, {api, t, h, lang, focus,
-// popout, standalone, accounts}), then show() / hide() as the tab changes.
+// popout, standalone, accounts, chars}), then show() / hide() as the tab
+// changes.
 
 (() => {
   // ---- the floor plan ---------------------------------------------------------------
@@ -296,6 +299,377 @@
     if (s.kind === 'me' || s.id === 'me') return t('office_me', { name: s.label || me || 'me' });
     if (s.kind === 'claude' || s.id === 'main') return s.account ? 'Claude · ' + s.account : 'Claude';
     return s.label || s.type || t('office_agent');
+  }
+
+  // ---- the user's own characters ------------------------------------------------------------
+  // Image files in baton's characters folder (Settings shows where) take the
+  // place of the drawn people: me, claude, claude-<account>, agent and
+  // agent-<type> (the server reads the folder: internal/gui/characters.go).
+  // One picture is a character standing. A folder of them is a character's
+  // poses, as a game's sprites: stand, walk, sit, work, read, think, talk
+  // and wave, also from behind (back-…) and sitting (sit-…), with a frame
+  // for each picture of a moving one. Whatever their size, the pictures are
+  // cut out of a plain background when they have no clear one, trimmed, and
+  // drawn as tall as the drawn people, facing right like them.
+  const CHAR_H = 46, CHAR_W = 40; // world px: the drawn people's height, and no wider than this
+  // The pose a drawn person's arms are in, as a picture's name says it.
+  const ARM_POSE = { type: 'work', board: 'work', read: 'read', think: 'think', talk: 'talk', ask: 'talk', phone: 'talk', wave: 'wave' };
+  const TAU = Math.PI * 2;
+  const chars = new Map(); // 'me', 'claude-work', … -> a character: {poses: pose -> [frame…], base, pixel}
+  const charState = { digest: '', loading: false, retryAt: 0 };
+  const charSlug = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+  function canvasOf(w, ht) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, w); c.height = Math.max(1, ht);
+    return c;
+  }
+  // charSync loads the pictures again when the folder has changed: app.js
+  // passes on the digest the window's state carries.
+  function charSync() {
+    const info = opts && opts.chars ? opts.chars() : null;
+    const want = (info && info.digest) || '';
+    if (want === charState.digest || charState.loading || performance.now() < charState.retryAt || !opts.api) return;
+    if (!want) { chars.clear(); charState.digest = ''; charsChanged(); return; }
+    charState.loading = true;
+    opts.api('office/characters').then(async (r) => {
+      const byKey = new Map();
+      for (const f of r.files || []) {
+        if (f.skip || !f.data) continue;
+        const cut = await cutout('data:' + f.mime + ';base64,' + f.data).catch(() => null);
+        if (!cut) continue;
+        if (!byKey.has(f.key)) byKey.set(f.key, []);
+        byKey.get(f.key).push({ pose: f.pose || 'stand', frame: f.frame || 0, cut });
+      }
+      chars.clear();
+      for (const [k, list] of byKey) chars.set(k, makeChar(list));
+      charState.digest = want; // a later change brings a new digest with the state
+      charsChanged();
+    }).catch(() => { charState.retryAt = performance.now() + 10000; })
+      .finally(() => { charState.loading = false; });
+  }
+  function charsChanged() { peopleKey = ''; }
+  // cutout: the picture with its plain background cleared (when it has no
+  // clear one), and the box round what is left. One over 1024 px is made
+  // smaller first (k): it is drawn about 46 px tall.
+  async function cutout(url) {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    if (!img.naturalWidth || !img.naturalHeight) return null;
+    const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * k)), ht = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = canvasOf(w, ht), g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, w, ht);
+    const im = g.getImageData(0, 0, w, ht), px = im.data;
+    let clear = false;
+    for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { clear = true; break; }
+    if (!clear && dropBackground(px, w, ht)) g.putImageData(im, 0, 0);
+    let l = w, r = -1, top = ht, bot = -1, soft = 0, solid = 0;
+    for (let y = 0; y < ht; y++) {
+      for (let x = 0; x < w; x++) {
+        const al = px[(y * w + x) * 4 + 3];
+        if (al <= 16) continue;
+        if (x < l) l = x;
+        if (x > r) r = x;
+        if (y < top) top = y;
+        bot = y;
+        if (al < 240) soft++; else solid++;
+      }
+    }
+    if (r < 0) return null;
+    // Small and hard-edged: pixel art, which stays crisp when made bigger.
+    const pixel = k === 1 && bot - top + 1 <= 160 && soft <= solid * 0.03;
+    return { c, W: w, H: ht, k, box: { l, t: top, r, b: bot }, pixel };
+  }
+  // dropBackground clears a plain background: the color most corners share,
+  // as far as it reaches in from the edges, with a soft rim (no halo of it
+  // round the figure). A picture whose corners differ (a photo) is kept whole.
+  function dropBackground(px, w, ht) {
+    const TOL = 30;
+    const diff = (i, r, gr, b) => Math.max(Math.abs(px[i] - r), Math.abs(px[i + 1] - gr), Math.abs(px[i + 2] - b));
+    const corners = [0, (w - 1) * 4, (ht - 1) * w * 4, ((ht - 1) * w + w - 1) * 4];
+    let bg = -1;
+    for (const i of corners) if (corners.filter((j) => diff(j, px[i], px[i + 1], px[i + 2]) <= TOL).length >= 3) { bg = i; break; }
+    if (bg < 0) return false;
+    const R = px[bg], G = px[bg + 1], B = px[bg + 2];
+    const n = w * ht, seen = new Uint8Array(n), stack = new Int32Array(n);
+    let sp = 0;
+    const push = (p) => { if (!seen[p]) { seen[p] = 1; stack[sp++] = p; } };
+    for (let x = 0; x < w; x++) { push(x); push((ht - 1) * w + x); }
+    for (let y = 0; y < ht; y++) { push(y * w); push(y * w + w - 1); }
+    while (sp) {
+      const p = stack[--sp];
+      if (diff(p * 4, R, G, B) > TOL) { seen[p] = 2; continue; } // the figure's edge
+      px[p * 4 + 3] = 0;
+      const x = p % w;
+      if (x > 0) push(p - 1);
+      if (x < w - 1) push(p + 1);
+      if (p >= w) push(p - w);
+      if (p < n - w) push(p + w);
+    }
+    for (let p = 0; p < n; p++) {
+      if (seen[p] !== 2) continue;
+      const d = diff(p * 4, R, G, B);
+      if (d < TOL * 3) px[p * 4 + 3] = Math.round(255 * (d - TOL) / (TOL * 2));
+    }
+    return true;
+  }
+  function union(cuts) {
+    const b = Object.assign({}, cuts[0].box);
+    for (const c of cuts) { b.l = Math.min(b.l, c.box.l); b.t = Math.min(b.t, c.box.t); b.r = Math.max(b.r, c.box.r); b.b = Math.max(b.b, c.box.b); }
+    return b;
+  }
+  // makeChar puts a character's pictures together, sized by the standing one
+  // (else the first walking one, else any). Drawn on canvases of one size,
+  // as a game's sprites are, they keep where the artist put them: each is
+  // cut to what all of them cover and stands where the standing one's feet
+  // are. Otherwise each pose is cut to its own frames and stands on its
+  // lowest pixel, between half and one and a half of the people's height.
+  function makeChar(list) {
+    list.sort((p, q) => p.frame - q.frame);
+    const byPose = new Map();
+    for (const it of list) {
+      if (!byPose.has(it.pose)) byPose.set(it.pose, []);
+      byPose.get(it.pose).push(it.cut);
+    }
+    const basePose = ['stand', 'walk', 'back', 'back-walk'].find((p) => byPose.has(p)) || [...byPose.keys()][0];
+    const base = byPose.get(basePose)[0];
+    const bw = base.box.r - base.box.l + 1, bh = base.box.b - base.box.t + 1;
+    const unit = Math.min(CHAR_H / (bh / base.k), CHAR_W / (bw / base.k)); // world px for a picture px at its own size
+    const cuts = list.map((it) => it.cut);
+    const same = (cs) => cs.every((c) => c.W === cs[0].W && c.H === cs[0].H && c.k === cs[0].k);
+    const uniform = same(cuts);
+    const all = uniform ? union(cuts) : null;
+    const pixel = cuts.every((c) => c.pixel);
+    const poses = new Map();
+    for (const [pose, cs] of byPose) {
+      const box = all || (same(cs) ? union(cs) : null);
+      poses.set(pose, cs.map((c) => {
+        const b = box || c.box;
+        const ax = uniform ? (base.box.l + base.box.r + 1) / 2 : (b.l + b.r + 1) / 2;
+        const ay = uniform ? base.box.b + 1 : b.b + 1;
+        let s = unit / c.k;
+        if (!uniform) {
+          const ht = (b.b - b.t + 1) * s;
+          if (ht > CHAR_H * 1.5) s *= CHAR_H * 1.5 / ht;
+          else if (ht < CHAR_H * 0.5) s *= CHAR_H * 0.5 / ht;
+        }
+        const w = b.r - b.l + 1, ht = b.b - b.t + 1, cc = canvasOf(w, ht);
+        cc.getContext('2d').drawImage(c.c, b.l, b.t, w, ht, 0, 0, w, ht);
+        return { c: cc, w, h: ht, dx: b.l - ax, dy: b.t - ay, s, pixel, sizes: new Map(), last: null };
+      }));
+    }
+    return { poses, base: poses.get(basePose)[0], pixel, thumb: '' };
+  }
+  // scaled: a frame at dw × dh device pixels, made smaller in halves (a big
+  // picture stays smooth), or bigger pixel by pixel when pixel art.
+  function scaled(fr, dw, dh) {
+    let src = fr.c, sw = fr.w, sh = fr.h;
+    while (sw >= dw * 2 && sh >= dh * 2) {
+      const half = canvasOf(Math.ceil(sw / 2), Math.ceil(sh / 2)), hg = half.getContext('2d');
+      hg.imageSmoothingQuality = 'high';
+      hg.drawImage(src, 0, 0, sw, sh, 0, 0, half.width, half.height);
+      src = half; sw = half.width; sh = half.height;
+    }
+    const c = canvasOf(dw, dh), g = c.getContext('2d');
+    g.imageSmoothingEnabled = !(fr.pixel && dh >= sh);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, 0, 0, sw, sh, 0, 0, dw, dh);
+    return c;
+  }
+  // charSized: a frame as big as it is drawn now (while zooming, the last
+  // one, stretched).
+  function charSized(fr, dw, dh) {
+    const key = dw + 'x' + dh;
+    let c = fr.sizes.get(key);
+    if (c) return c;
+    if (fr.last && performance.now() < cam.zoomingUntil) return fr.last;
+    c = scaled(fr, dw, dh);
+    if (fr.sizes.size >= 4) fr.sizes.clear();
+    fr.sizes.set(key, c);
+    fr.last = c;
+    return c;
+  }
+  function charThumb(ch) {
+    if (!ch.thumb) {
+      const f = ch.base, k = 96 / Math.max(f.w, f.h); // small pixel art made bigger, crisp
+      ch.thumb = scaled(f, Math.max(1, Math.round(f.w * k)), Math.max(1, Math.round(f.h * k))).toDataURL('image/png');
+    }
+    return ch.thumb;
+  }
+  // charFor: the user's character for this person, if there is one: the
+  // most particular name first.
+  function charFor(a) {
+    if (!chars.size) return null;
+    const s = a.snap || {};
+    const keys = a.kind === 'me' ? ['me']
+      : a.kind === 'claude' ? (s.account ? ['claude-' + charSlug(s.account), 'claude'] : ['claude'])
+        : (s.type ? ['agent-' + charSlug(s.type), 'agent'] : ['agent']);
+    for (const k of keys) if (chars.has(k)) return chars.get(k);
+    return null;
+  }
+  // charPick: the frames for what a person does now, the nearest the
+  // character has: sitting before standing, the act before none, and from
+  // behind before from the front.
+  function charPick(ch, moving, sit, act, back) {
+    const names = [];
+    const add = (...parts) => {
+      const p = parts.filter(Boolean).join('-');
+      if (back) names.push(p ? 'back-' + p : 'back');
+      names.push(p || 'stand');
+    };
+    if (moving) add('walk');
+    else for (const s of sit ? ['sit', ''] : ['']) for (const x of act ? [act, ''] : ['']) add(s, x);
+    if (moving) add();
+    for (const n of names) if (ch.poses.has(n)) return { frames: ch.poses.get(n), name: n };
+    return { frames: [ch.base], name: 'stand' };
+  }
+  // spriteSet: a character's pictures (as the server sends them) as the
+  // character window shows them: each frame on a w × ht canvas (CSS px, at
+  // the screen's ratio), its feet at the bottom middle, at one scale for
+  // all, the standing one four fifths as tall. fallback(pose) is what the
+  // office draws for a pose the character has no picture for.
+  async function spriteSet(files, w, ht) {
+    const list = [];
+    for (const f of files) {
+      const cut = await cutout('data:' + f.mime + ';base64,' + f.data).catch(() => null);
+      if (cut) list.push({ pose: f.pose || 'stand', frame: f.frame || 0, cut });
+    }
+    if (!list.length) return null;
+    const ch = makeChar(list);
+    const r = window.devicePixelRatio || 1, z = (ht * 0.8 / CHAR_H) * r;
+    const draw = (fr) => {
+      const c = canvasOf(Math.round(w * r), Math.round(ht * r)), g = c.getContext('2d');
+      const dw = Math.max(1, Math.round(fr.w * fr.s * z)), dh = Math.max(1, Math.round(fr.h * fr.s * z));
+      g.drawImage(scaled(fr, dw, dh), Math.round(c.width / 2 + fr.dx * fr.s * z), Math.round(c.height - 2 * r + fr.dy * fr.s * z));
+      return c;
+    };
+    const drawn = new Map();
+    const framesOf = (name, frs) => { if (!drawn.has(name)) drawn.set(name, frs.map(draw)); return drawn.get(name); };
+    return {
+      frames(pose) { const frs = ch.poses.get(pose); return frs ? framesOf(pose, frs) : null; },
+      fallback(pose) {
+        const parts = pose.split('-');
+        const act = parts.find((x) => x !== 'back' && x !== 'sit') || '';
+        const p = charPick(ch, act === 'walk', parts.includes('sit'), act === 'walk' ? '' : act, parts.includes('back'));
+        return { name: p.name, frames: framesOf(p.name, p.frames) };
+      },
+    };
+  }
+  // ---- the drawn people as pictures ----
+  // Each pose a character's pictures are named for, with the frames it
+  // moves in: the rows of the example sprite sheets baton gives
+  // (tools/charexamples draws them into internal/gui/examples), and what
+  // the character window shows in the boxes of one with no pictures.
+  const SAMPLE_POSES = [['stand', 1], ['back', 1], ['walk', 8], ['back-walk', 8], ['sit', 1], ['back-sit', 1],
+    ['work', 1], ['back-work', 1], ['sit-work', 4], ['back-sit-work', 4], ['read', 1], ['back-read', 1], ['sit-read', 1], ['back-sit-read', 1],
+    ['think', 1], ['back-think', 1], ['sit-think', 1], ['back-sit-think', 1], ['talk', 8], ['back-talk', 8], ['sit-talk', 8], ['back-sit-talk', 8],
+    ['wave', 4], ['back-wave', 4]];
+  const SAMPLE_BOX = { l: -20, t: -60, w: 40, h: 64 }; // world px round the feet: a cell of the sheets
+  const sampleFrames = (pose) => (SAMPLE_POSES.find((p) => p[0] === pose) || [pose, 1])[1];
+  // sampleLook: how baton draws the person a character's name is for (one
+  // account's Claude in its color, a kind of subagent in its own).
+  function sampleLook(key) {
+    const s = { id: 'x', kind: 'agent', type: 'general-purpose' };
+    if (key === 'me' || key === 'claude') s.kind = key;
+    else if (key.startsWith('claude-')) { s.kind = 'claude'; s.account = acctOrder.find((n) => charSlug(n) === key.slice(7)) || ''; }
+    else if (key.startsWith('agent-')) s.type = Object.keys(ROLES).find((r) => charSlug(r) === key.slice(6)) || key.slice(6);
+    return Object.assign(lookFor(s), { seed: 0 });
+  }
+  // drawSample draws frame i of a pose of the drawn person, its feet at g's
+  // (0, 0), in the day's colors: one loop of the pose's own motion is its
+  // frames, and no eye blinks in it.
+  function drawSample(g, look, pose, i) {
+    const parts = pose.split('-');
+    const back = parts.includes('back'), sit = parts.includes('sit');
+    const act = parts.find((x) => x !== 'back' && x !== 'sit') || 'stand';
+    const n = sampleFrames(pose), walking = act === 'walk';
+    const arms = walking ? 'walk' : act === 'work' ? (sit ? 'type' : 'board') : act === 'stand' ? 'down' : act;
+    const loop = { work: 0.33, talk: TAU / 5, wave: TAU / 13 }[act] || 0; // seconds
+    const a = { kind: look.me ? 'me' : look.claude ? 'claude' : 'agent', look, phase: walking ? (TAU * i) / n : 0, moving: walking, alpha: 1, mood: '' };
+    const was = P;
+    P = DAY;
+    try { drawFigure(g, a, (1 + (loop * i) / n) * 1000, back, false, walking, sit, arms); } finally { P = was; }
+  }
+  // sampleSheet: a character's poses as baton draws them, a row a pose, at
+  // scale × the office's size; rows says each row's pose and frames.
+  function sampleSheet(key, scale) {
+    const look = sampleLook(key);
+    const cw = SAMPLE_BOX.w * scale, chh = SAMPLE_BOX.h * scale, cols = Math.max(...SAMPLE_POSES.map((p) => p[1]));
+    const c = canvasOf(cw * cols, chh * SAMPLE_POSES.length), g = c.getContext('2d');
+    SAMPLE_POSES.forEach(([pose, n], r) => {
+      for (let i = 0; i < n; i++) {
+        g.save();
+        g.translate(i * cw - SAMPLE_BOX.l * scale, r * chh - SAMPLE_BOX.t * scale);
+        g.scale(scale, scale);
+        drawSample(g, look, pose, i);
+        g.restore();
+      }
+    });
+    return { canvas: c, cell: [cw, chh], rows: SAMPLE_POSES.map((p) => p.slice()) };
+  }
+  // drawnSet: as spriteSet, for a character with no pictures: every box
+  // shows the drawn person in its pose.
+  function drawnSet(key, w, ht) {
+    const look = sampleLook(key), r = window.devicePixelRatio || 1, z = (ht * 0.72 / CHAR_H) * r;
+    const drawn = new Map();
+    const framesOf = (pose) => {
+      if (!drawn.has(pose)) {
+        drawn.set(pose, Array.from({ length: sampleFrames(pose) }, (_, i) => {
+          const c = canvasOf(Math.round(w * r), Math.round(ht * r)), g = c.getContext('2d');
+          g.translate(c.width / 2, c.height - 2 * r);
+          g.scale(z, z);
+          drawSample(g, look, pose, i);
+          return c;
+        }));
+      }
+      return drawn.get(pose);
+    };
+    return { frames: () => null, fallback: (pose) => ({ name: pose, frames: framesOf(pose) }) };
+  }
+  // sheetOf reads a sprite sheet: what is empty in it (clear, or the plain
+  // color most of its corners share) and a guess at its grid, from the gaps
+  // between the figures (a strip with none: square frames).
+  async function sheetOf(url) {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const W = img.naturalWidth, H = img.naturalHeight;
+    if (!W || !H) return null;
+    const c = canvasOf(W, H), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, W, H).data;
+    let clear = false;
+    for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { clear = true; break; }
+    let bg = null;
+    if (!clear) {
+      const diff = (i, j) => Math.max(Math.abs(px[i] - px[j]), Math.abs(px[i + 1] - px[j + 1]), Math.abs(px[i + 2] - px[j + 2]));
+      const corners = [0, (W - 1) * 4, (H - 1) * W * 4, ((H - 1) * W + W - 1) * 4];
+      const i = corners.find((i) => corners.filter((j) => diff(i, j) <= 30).length >= 3);
+      if (i !== undefined) bg = i;
+    }
+    const full = new Uint8Array(W * H), colFull = new Uint8Array(W), rowFull = new Uint8Array(H);
+    for (let p = 0; p < W * H; p++) {
+      const i = p * 4;
+      const empty = clear ? px[i + 3] <= 16
+        : bg !== null && Math.max(Math.abs(px[i] - px[bg]), Math.abs(px[i + 1] - px[bg + 1]), Math.abs(px[i + 2] - px[bg + 2])) <= 30;
+      if (!empty) { full[p] = 1; colFull[p % W] = 1; rowFull[(p / W) | 0] = 1; }
+    }
+    const runs = (a) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] && (i === 0 || !a[i - 1])) n++; return n; };
+    // Cells of one size: the count of figures, or the next that divides evenly.
+    const fit = (n, size) => { for (let k = Math.max(1, n); k <= n * 2 && k <= size; k++) if (size % k === 0) return k; return Math.max(1, n); };
+    let cols = runs(colFull), rows = runs(rowFull);
+    if (cols <= 1 && rows <= 1) { if (W > H && W % H === 0) cols = W / H; else if (H > W && H % W === 0) rows = H / W; }
+    cols = fit(cols, W); rows = fit(rows, H);
+    return {
+      c, W, H, cols, rows,
+      // empty: nothing in the cell from (x0, y0) to (x1, y1), less its edges
+      empty(x0, y0, x1, y1) {
+        for (let y = Math.ceil(y0) + 1; y < Math.floor(y1) - 1; y++) for (let x = Math.ceil(x0) + 1; x < Math.floor(x1) - 1; x++) if (full[y * W + x]) return false;
+        return true;
+      },
+    };
   }
 
   // ---- the pathfinding grid -------------------------------------------------------------
@@ -900,6 +1274,14 @@
     const seat = sit && a.sofa ? -10 : 0;
     if (L.claude) ellipse(g, 0, seat, 14, 6, null, L.color, 1.4);
     ellipse(g, 0, seat + 0.5, 10.5, 4.4, 'rgba(0,0,0,.16)');
+    const ch = charFor(a);
+    if (ch) drawChar(g, a, ch, seat, walking, sit, back, flip, arms, tt);
+    else drawFigure(g, a, now, back, flip, walking, sit, arms);
+    g.restore();
+  }
+  // drawFigure draws a person as baton does, its feet at g's (0, 0).
+  function drawFigure(g, a, now, back, flip, walking, sit, arms) {
+    const L = a.look, tt = now / 1000;
     if (flip) g.scale(-1, 1);
     const ph = a.phase;
     const bob = walking ? -Math.abs(Math.sin(ph)) * 1.8 : Math.sin(tt * 2.1 + L.seed) * 0.4;
@@ -999,7 +1381,36 @@
       g.fillStyle = '#7cc4ff';
       g.beginPath(); g.moveTo(hx + 12, hy - 7); g.quadraticCurveTo(hx + 15, hy - 2, hx + 12.2, hy - 1); g.quadraticCurveTo(hx + 9.6, hy - 2, hx + 12, hy - 7); g.fill();
     }
+  }
+  // drawChar draws the user's character in place of a drawn person, in the
+  // pose nearest what they do, its frames in step with their steps (or six a
+  // second). A pose it has no picture for is made up: a hop in each step,
+  // lifted onto the chair, the drawn people's sway when still.
+  function drawChar(g, a, ch, seat, walking, sit, back, flip, arms, tt) {
+    const act = ARM_POSE[arms] || '';
+    const { frames, name } = charPick(ch, walking, sit, act, back);
+    const has = (w) => name.split('-').includes(w);
+    const n = frames.length;
+    let i = 0;
+    if (n > 1) i = walking && has('walk') ? Math.floor((((a.phase % TAU) + TAU) % TAU) / TAU * n) % n : Math.floor(tt * 6 + a.look.seed) % n;
+    const fr = frames[i];
+    let y = seat + (sit && !has('sit') ? -4 : 0);
+    if (walking && !has('walk')) y -= Math.abs(Math.sin(a.phase)) * 2.2;
+    else if (!walking && n === 1) y += arms === 'type' && !has(act) ? Math.sin(tt * 19) * 0.35 : Math.sin(tt * 2.1 + a.look.seed) * 0.4;
+    // Pixel art stays upright: turned, its pixels would blur.
+    const tilt = ch.pixel ? 0 : walking && !has('walk') ? Math.sin(a.phase) * 0.05 : arms === 'wave' && !has('wave') ? Math.sin(tt * 8) * 0.07 : 0;
+    const w = fr.w * fr.s, ht = fr.h * fr.s, x = fr.dx * fr.s, top = fr.dy * fr.s;
+    g.save();
+    g.translate(0, y);
+    if (tilt) g.rotate(tilt);
+    if (flip) g.scale(-1, 1);
+    g.drawImage(charSized(fr, Math.max(1, Math.round(w * cam.S)), Math.max(1, Math.round(ht * cam.S))), x, top, w, ht);
     g.restore();
+    if (a.mood === 'oops' && !back) { // a drop of sweat, as on the drawn people
+      const ex = x + w + 1.5, sx = flip ? -ex : ex, sy = y + top + 3;
+      g.fillStyle = '#7cc4ff';
+      g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + 3, sy + 5, sx + 0.2, sy + 6); g.quadraticCurveTo(sx - 2.4, sy + 5, sx, sy); g.fill();
+    }
   }
   // armPose: where the two hands are (far, near) for each pose.
   function armPose(arms, hip, top, tt, ph, L) {
@@ -1802,7 +2213,7 @@
       moveLift(dt, now);
       const moving = lift.open !== was || [...actors.values()].some((a) => a.moving || a.fade);
       if (moving || now - lastDraw > 30) { draw(now); lastDraw = now; }
-      if (now - lastPanel > 1000) { lastPanel = now; renderPanel(); renderSide(); }
+      if (now - lastPanel > 1000) { lastPanel = now; charSync(); renderPanel(); renderSide(); }
     } finally {
       // Whatever one frame trips over, the office keeps going.
       if (running()) raf = requestAnimationFrame(frame);
@@ -2339,6 +2750,12 @@
   function rank(a) { return a.kind === 'me' ? 0 : a.kind === 'claude' ? 1 : 2; }
   function order(a) { return a.kind === 'claude' ? 0 : a.kind === 'me' ? 2 : 1; } // in the people list
   function avatar(a) {
+    const ch = charFor(a);
+    if (ch) {
+      const pic = h('span', { class: 'of-av pic' }, h('img', { src: charThumb(ch), alt: '' }));
+      pic.style.background = a.look.color;
+      return pic;
+    }
     const av = h('span', { class: 'of-av', text: a.kind === 'claude' ? '✳' : a.kind === 'me' ? '🙂' : (a.snap.label || a.snap.type || '?').slice(0, 1).toUpperCase() });
     av.style.background = a.look.color;
     return av;
@@ -2830,6 +3247,15 @@
   }
 
   window.BatonOffice = {
+    // preview: a picture as the office draws it (cut out and trimmed), for Settings.
+    async preview(url) {
+      const cut = await cutout(url);
+      return cut ? charThumb(makeChar([{ pose: 'stand', frame: 0, cut }])) : '';
+    },
+    sprites: spriteSet, // a character's poses as the office draws them, for the character window
+    drawn: drawnSet, // the same for one with no pictures: the drawn person
+    sampleSheet, // the drawn person as a sprite sheet (tools/charexamples)
+    sheet: sheetOf, // a sprite sheet, and a guess at its grid
     mount(container, o) {
       opts = o || {};
       h = opts.h || window.h;
@@ -2846,6 +3272,7 @@
       const was = shown;
       shown = true;
       if (textLang !== langOf()) { texts(); renderAll(); }
+      charSync();
       // Banners above may have come or gone since the last redraw.
       fitHeight();
       place();

@@ -210,6 +210,9 @@ type stateView struct {
 	// DesktopLogins: switching the desktop app's sign-in (nil without the
 	// app and with nothing kept).
 	DesktopLogins *loginsSummary `json:"desktop_logins,omitempty"`
+	// Chars: where the office's own characters go, and a digest that
+	// changes with them (characters.go).
+	Chars charsInfo `json:"chars"`
 }
 
 func (s *Server) state() stateView {
@@ -235,6 +238,7 @@ func (s *Server) state() stateView {
 	if ov := cfg.OfficeView; ov != nil {
 		v.Config.OfficeLayout = officeLayoutView{Tab: ov.Tab, Popout: ov.Popout}
 	}
+	v.Chars = charsInfo{Dir: p.Characters(), Digest: charsDigest(p.Characters())}
 	v.Lang = cfg.GUILanguage
 	if v.Lang == "" {
 		v.Lang = s.opt.Lang

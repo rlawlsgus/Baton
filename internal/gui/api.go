@@ -86,6 +86,7 @@ func (s *Server) serveAPI(w http.ResponseWriter, r *http.Request) {
 		"changes":              s.apiChanges,
 		"folder/info":          s.apiFolderInfo,
 		"office":               s.apiOffice,
+		"office/characters":    s.apiOfficeChars,
 		"desktop/places":       s.apiDesktopPlaces,
 		"desktop/logins":       s.apiLogins,
 		"sessions/delete-plan": s.apiDeletePlan,
@@ -124,6 +125,10 @@ func (s *Server) serveAPI(w http.ResponseWriter, r *http.Request) {
 		"office/hide":      s.apiOfficeHide,
 		"desktop/apply":    s.apiDesktopApply,
 		"usage/refresh":    s.apiUsageRefresh,
+
+		// Settings → Office characters → Edit: baton names the files.
+		"office/characters/save": s.apiOfficeCharsSave,
+
 		// Switching the desktop app's sign-in (desklogins.go).
 		"desktop/logins/use":      s.apiLoginsUse,
 		"desktop/logins/add":      s.apiLoginsAdd,
@@ -1131,7 +1136,7 @@ func (s *Server) apiDoctor(w http.ResponseWriter, r *http.Request) {
 // apiOpen shows one of baton's own folders, or a session's project folder.
 func (s *Server) apiOpen(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		What  string `json:"what"` // data | run | folder | release
+		What  string `json:"what"` // data | characters | character-examples | run | folder | release
 		RunID string `json:"run_id"`
 	}
 	if !readJSON(w, r, &req) {
@@ -1157,6 +1162,15 @@ func (s *Server) apiOpen(w http.ResponseWriter, r *http.Request) {
 		return
 	case "data":
 		target = s.opt.Paths.Root
+	case "characters", "character-examples":
+		// Made here when it is not there yet: Settings sends the user to it.
+		// The examples come with it (charexamples.go).
+		target = s.opt.Paths.Characters()
+		_ = os.MkdirAll(target, 0o700)
+		_ = charExamples(target)
+		if req.What == "character-examples" {
+			target = filepath.Join(target, charExamplesName)
+		}
 	case "run", "folder":
 		if !run.ValidID(req.RunID) {
 			fail(w, http.StatusBadRequest, "bad_run", "unknown session", "")
@@ -1173,7 +1187,7 @@ func (s *Server) apiOpen(w http.ResponseWriter, r *http.Request) {
 			target = j.Cwd
 		}
 	default:
-		fail(w, http.StatusBadRequest, "bad_request", "what must be data, run, folder or release", "")
+		fail(w, http.StatusBadRequest, "bad_request", "what must be data, characters, run, folder or release", "")
 		return
 	}
 	if fi, err := os.Stat(target); err != nil || !fi.IsDir() {

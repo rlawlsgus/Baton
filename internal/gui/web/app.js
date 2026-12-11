@@ -281,6 +281,22 @@ const T = {
     uninstall_go: '제거', uninstall_confirm: '이 창이 닫히고, 제거 창에서 한 번 더 확인합니다. 실행 중인 세션이 있으면 먼저 끝내세요.', uninstall_ok: '제거 창 열기',
     // office
     office_set: '사무실 보기 (재미 기능)',
+    chars_title: '사무실 캐릭터', chars_me: '나', chars_agent: '서브에이전트', chars_open: '폴더 열기', chars_edit: '꾸미기',
+    chars_hint1: '사무실 사람을 내 그림으로 바꿉니다.',
+    chars_hint2: '꾸미기를 누르고, 동작 칸마다 그림을 넣거나 스프라이트 시트를 불러오세요.',
+    chars_hint3: '그림은 이 폴더에 저장됩니다. 직접 넣어도 됩니다(me.png, claude\\walk-1.png 등).',
+    ce_title: '캐릭터 꾸미기', ce_add: '+ 추가', ce_add_other: '다른 서브에이전트 종류…', ce_type_ph: '종류 이름 (예: Explore)',
+    ce_standing: '서서', ce_sitting: '앉아서', ce_front: '앞', ce_back: '뒤',
+    ce_p_stand: '기본', ce_p_walk: '걷기', ce_p_work: '일하기', ce_p_read: '읽기', ce_p_think: '생각', ce_p_talk: '말하기', ce_p_wave: '인사',
+    ce_mirror: '좌우 뒤집기', ce_clear: '지우기', ce_sheet: '스프라이트 시트', ce_reset: '기본 모습으로', ce_reset_sure: '한 번 더 누르면 지웁니다',
+    ce_hint1: '칸을 누르거나 그림을 끌어다 놓으세요. 여러 장은 이름 순서대로 움직입니다(움직이는 GIF도 됩니다).',
+    ce_hint2: '흐린 칸은 그림이 없어 대신 그려지는 모습입니다. 크기와 배경은 baton이 맞추고, 오른쪽을 보는 그림이 가장 자연스럽습니다.',
+    ce_examples: '예시 파일', ce_examples_tip: '기본 캐릭터를 그림으로 만든 예시(동작별 파일과 스프라이트 시트)가 든 폴더를 엽니다.',
+    ce_sheet_hint: '줄마다 어떤 동작인지 고르세요. 칸을 누르면 빼거나 넣습니다.',
+    ce_cols: '가로', ce_rows: '세로', ce_row: '{n}줄', ce_unused: '쓰지 않음', ce_import: '가져오기',
+    err_chars_save: '그림을 저장하지 못했습니다. 다시 해 보세요.', err_chars_type: '그림 파일이 아닙니다.', err_chars_big: '그림이 5MB를 넘습니다.',
+    chars_more: '그 밖에: {f}', chars_bad: '쓰지 않는 파일: {f}', chars_n: '{n}장',
+    chars_skip_name: '이름', chars_skip_type: '그림 아님', chars_skip_big: '5MB 넘음', chars_skip_twice: '같은 동작', chars_skip_many: '너무 많음',
     office_window_title: 'baton 사무실', office_floor_guide: '층별 안내', office_follow: '최근 세션 자동으로 따라가기', office_no_floors: '아직 층이 없습니다.',
     office_floor_sessions: '세션 {n}개', office_floor_session1: '세션 1개', office_active_now: '지금 활동 중', office_quiet_more: '오래 쉰 층 {n}개 더 보기', office_quiet_more1: '오래 쉰 층 1개 더 보기', office_quiet_less: '오래 쉰 층 접기',
     office_popout: '따로 띄우기', office_popout_tip: '사무실만 별도 창으로 띄웁니다. 다른 모니터에 두고 보기 좋습니다.',
@@ -787,6 +803,22 @@ const T = {
     upd_banner: 'baton {v} is out.', upd_banner_go: 'Details', set_upd: 'Check for a newer baton when it opens (GitHub)',
     uninstall_go: 'Uninstall', uninstall_confirm: 'This window closes and the uninstall window asks once more. End running sessions first.', uninstall_ok: 'Open uninstall',
     office_set: 'Show the office (just for fun)',
+    chars_title: 'Office characters', chars_me: 'Me', chars_agent: 'Subagents', chars_open: 'Open folder', chars_edit: 'Edit',
+    chars_hint1: 'Makes the people in the office your own pictures.',
+    chars_hint2: 'Click Edit, then put a picture in each pose\'s box or bring in a sprite sheet.',
+    chars_hint3: 'They are kept in this folder. You can put them there yourself too (me.png, claude\\walk-1.png and so on).',
+    ce_title: 'Characters', ce_add: '+ Add', ce_add_other: 'Another kind of subagent…', ce_type_ph: 'Its type (Explore, say)',
+    ce_standing: 'Standing', ce_sitting: 'Sitting', ce_front: 'Front', ce_back: 'Back',
+    ce_p_stand: 'Still', ce_p_walk: 'Walk', ce_p_work: 'Work', ce_p_read: 'Read', ce_p_think: 'Think', ce_p_talk: 'Talk', ce_p_wave: 'Wave',
+    ce_mirror: 'Flip', ce_clear: 'Remove', ce_sheet: 'Sprite sheet', ce_reset: 'Back to the drawn one', ce_reset_sure: 'Click again to remove',
+    ce_hint1: 'Click a box or drop pictures on it. Several play in name order (a moving GIF works too).',
+    ce_hint2: 'A faint box has no picture: it shows what is drawn instead. baton sizes the pictures and clears their background; facing right looks best.',
+    ce_examples: 'Examples', ce_examples_tip: 'Opens a folder of baton\'s own people as pictures: a file for each pose, and sprite sheets.',
+    ce_sheet_hint: 'Pick each row\'s pose. Click a frame to leave it out or put it back.',
+    ce_cols: 'Across', ce_rows: 'Down', ce_row: 'Row {n}', ce_unused: 'Not used', ce_import: 'Import',
+    err_chars_save: 'Couldn\'t save the pictures. Try again.', err_chars_type: 'That is not a picture.', err_chars_big: 'A picture is over 5 MB.',
+    chars_more: 'Also: {f}', chars_bad: 'Not used: {f}', chars_n: '{n} pictures',
+    chars_skip_name: 'name', chars_skip_type: 'not a picture', chars_skip_big: 'over 5 MB', chars_skip_twice: 'same pose', chars_skip_many: 'too many',
     office_window_title: 'baton office', office_floor_guide: 'Floor guide', office_follow: 'Follow the latest session', office_no_floors: 'No floors yet.',
     office_floor_sessions: '{n} sessions', office_floor_session1: '1 session', office_active_now: 'active now', office_quiet_more: '{n} quiet floors', office_quiet_more1: '1 quiet floor', office_quiet_less: 'Hide quiet floors',
     office_popout: 'Pop out', office_popout_tip: 'Opens the office alone in a window of its own, handy on another screen.',
@@ -3308,9 +3340,511 @@ function viewSettings(st) {
       h('span', { text: t('set_awake') })),
     h('label', { class: 'check mt14' }, h('input', { type: 'checkbox', checked: c.office, onchange: (e) => setConfig('office', e.target.checked) }),
       h('span', { text: t('office_set') })),
+    c.office ? charsSetting(st) : null,
     showAllSetting(st),
     loginsSetting(st),
     h('div', { class: 'mt16' }, advanced)), rules];
+}
+
+// charsSetting: the folder the office takes its own characters from, and
+// who is in it, each as the office draws them (office.js cuts them out).
+function charsSetting(st) {
+  const ci = st.chars || {};
+  const digest = ci.digest || '';
+  loadChars(digest);
+  const got = S.chars && S.chars.digest === digest ? S.chars : { files: [], pics: {} };
+  const by = new Map(); // key -> its pictures
+  for (const f of got.files) if (!f.skip) { if (!by.has(f.key)) by.set(f.key, []); by.get(f.key).push(f); }
+  // Its pictures in a few words: one file's name, or the folder's with how many.
+  const named = (key, fs) => (fs.length === 1 && !fs[0].file.includes('\\') ? fs[0].file : key + '\\ · ' + t('chars_n', { n: fs.length }));
+  const poses = (fs) => {
+    const n = new Map();
+    for (const f of fs) n.set(f.pose, (n.get(f.pose) || 0) + 1);
+    return [...n].map(([p, k]) => (k > 1 ? p + ' ×' + k : p)).join(', ');
+  };
+  const slot = (key, label) => {
+    const fs = by.get(key);
+    const base = fs ? charBase(fs) : null;
+    return h('button', { type: 'button', class: 'char-slot' + (fs ? ' on' : ''), title: fs ? poses(fs) : '', onclick: () => openChars(key) },
+      h('span', { class: 'char-pic' }, base ? h('img', { src: got.pics[base.file] || '', alt: '' }) : h('span', { class: 'ce-plus', text: '+' })),
+      h('span', { class: 'small', text: label }), h('span', { class: 'mono muted', text: fs ? named(key, fs) : '' }));
+  };
+  const more = [...by].filter(([k]) => !['me', 'claude', 'agent'].includes(k)).map(([k, fs]) => named(k, fs));
+  const bad = got.files.filter((f) => f.skip).map((f) => f.file + ' (' + t('chars_skip_' + f.skip) + ')');
+  return h('div', { class: 'chars mt12' },
+    h('div', { class: 'char-head' }, h('span', { text: t('chars_title') }), helpTip('chars', t('chars_hint1'), t('chars_hint2'), t('chars_hint3'))),
+    h('div', { class: 'char-slots mt6' }, slot('me', t('chars_me')), slot('claude', 'Claude'), slot('agent', t('chars_agent'))),
+    more.length ? h('div', { class: 'small muted mt6', text: t('chars_more', { f: more.join(', ') }) }) : null,
+    bad.length ? h('div', { class: 'small err-inline mt6', text: t('chars_bad', { f: bad.join(', ') }) }) : null,
+    h('div', { class: 'inline mt6' }, h('span', { class: 'mono muted char-dir', text: ci.dir || '' }),
+      h('button', { class: 'btn ghost', text: t('chars_open'), onclick: () => api('open', { what: 'characters' }).catch(showError) }),
+      h('button', { class: 'btn', text: t('chars_edit'), onclick: () => openChars(by.has('me') || !by.size ? 'me' : [...by.keys()][0]) })));
+}
+
+// charBase: the picture a character is shown by, as the office picks it:
+// standing, else walking, else from behind, else any (the first frame).
+function charBase(fs) {
+  const by = (p) => fs.filter((f) => f.pose === p).sort((a, b) => (a.frame || 0) - (b.frame || 0))[0];
+  return by('stand') || by('walk') || by('back') || by('back-walk') || fs[0];
+}
+
+// loadChars reads the pictures again when the folder has changed.
+function loadChars(digest) {
+  if ((S.chars && S.chars.digest === digest) || S.charsLoading) return;
+  if (!digest) { S.chars = { digest: '', files: [], pics: {} }; return; }
+  S.charsLoading = true;
+  api('office/characters').then(async (r) => {
+    const pics = {};
+    const office = window.BatonOffice;
+    const by = new Map();
+    for (const f of r.files || []) if (!f.skip && f.data) { if (!by.has(f.key)) by.set(f.key, []); by.get(f.key).push(f); }
+    for (const fs of by.values()) {
+      const f = charBase(fs);
+      const url = 'data:' + f.mime + ';base64,' + f.data;
+      pics[f.file] = (office && office.preview ? await office.preview(url).catch(() => '') : '') || url;
+    }
+    // Kept as the digest asked for: a later change brings a new one with the state.
+    S.chars = { digest, files: (r.files || []).map((f) => Object.assign({}, f, { data: '' })), pics };
+    if (S.tab === 'settings') render();
+  }).catch(() => {}).finally(() => { S.charsLoading = false; });
+}
+
+// ---- the character window (Settings → Office characters → Edit) ------------------------------
+// A character's poses in boxes. A picture, or several (a moving pose's
+// frames, a moving GIF's), dropped on a box or picked for it is saved under
+// the name the office reads (internal/gui/characters.go); a sprite sheet is
+// cut into its frames first. What a box shows is what the office draws
+// (office.js cuts the pictures out); an empty box, faint, the pose drawn
+// in its place.
+const CE_ACTS = ['stand', 'walk', 'work', 'read', 'think', 'talk', 'wave'];
+const CE_W = 52, CE_H = 60; // a box's picture, CSS px
+const CE_TYPES = ['image/png', 'image/webp', 'image/gif', 'image/jpeg'];
+const CE_AGENTS = ['Explore', 'Plan', 'general-purpose'];
+const CE = { key: 'me', files: null, set: null, setKey: '', seq: 0, sheet: null, busy: false, timer: 0, tick: 0, arm: 0, adding: false };
+const ceSlug = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-'); // as office.js's charSlug
+
+// cePose: the pose of a box, as the server writes it ('' where there is none).
+function cePose(act, sit, back) {
+  if (sit && (act === 'walk' || act === 'wave')) return '';
+  return [back ? 'back' : '', sit ? 'sit' : '', act === 'stand' ? '' : act].filter(Boolean).join('-') || 'stand';
+}
+
+// cePoseName: a pose in words (Walk · Standing · Back).
+function cePoseName(pose) {
+  const parts = pose.split('-');
+  const act = parts.find((x) => x !== 'back' && x !== 'sit') || 'stand';
+  return t('ce_p_' + act) + ' · ' + t(parts.includes('sit') ? 'ce_sitting' : 'ce_standing') + ' · ' + t(parts.includes('back') ? 'ce_back' : 'ce_front');
+}
+
+// ceName: who a character is, in words.
+function ceName(k) {
+  if (k === 'me') return t('chars_me');
+  if (k === 'claude') return 'Claude';
+  if (k === 'agent') return t('chars_agent');
+  if (k.startsWith('claude-')) {
+    const a = ((S.state && S.state.accounts) || []).find((x) => 'claude-' + ceSlug(x.id) === k);
+    return 'Claude · ' + (a ? a.id : k.slice(7));
+  }
+  const ty = CE_AGENTS.find((x) => 'agent-' + ceSlug(x) === k);
+  return t('chars_agent') + ' · ' + (ty || k.slice(6));
+}
+
+function openChars(key) {
+  CE.key = key || 'me';
+  CE.sheet = null; CE.arm = 0; CE.adding = false; CE.busy = false; CE.files = null; CE.set = null; CE.setKey = '';
+  const d = openDialog(h('div', { id: 'ce', class: 'ce' }));
+  if (!d.ceDrop) { // a picture dropped beside a box: nothing, not the window opening it
+    d.ceDrop = true;
+    for (const ev of ['dragover', 'drop']) d.addEventListener(ev, (e) => { if (document.getElementById('ce')) e.preventDefault(); });
+  }
+  clearInterval(CE.timer);
+  CE.timer = setInterval(ceTick, 160);
+  d.addEventListener('close', () => { clearInterval(CE.timer); CE.timer = 0; CE.sheet = null; }, { once: true });
+  ceRender();
+  api('office/characters').then(async (r) => { CE.files = r.files || []; await ceBuild(); })
+    .catch((e) => { CE.files = []; showError(e); }).finally(ceRender);
+}
+
+// ceBuild draws the character's pictures as the office does, for the boxes.
+async function ceBuild() {
+  const seq = ++CE.seq, key = CE.key;
+  const fs = (CE.files || []).filter((f) => !f.skip && f.data && f.key === key);
+  const office = window.BatonOffice;
+  // No pictures: the boxes show the person baton draws.
+  const set = !office ? null : fs.length ? await office.sprites(fs, CE_W, CE_H).catch(() => null) : office.drawn ? office.drawn(key, CE_W, CE_H) : null;
+  if (seq !== CE.seq) return;
+  CE.set = set; CE.setKey = key;
+}
+
+function ceSwitch(k) {
+  if (CE.busy) return;
+  CE.adding = false;
+  if (k === CE.key) { ceRender(); return; }
+  CE.key = k; CE.arm = 0; CE.sheet = null; CE.setKey = '';
+  ceRender();
+  ceBuild().then(ceRender);
+}
+
+function ceRender() {
+  const box = document.getElementById('ce');
+  if (box) box.replaceChildren(...(CE.sheet ? ceSheetView() : ceMainView()));
+}
+
+// ceTick moves the boxes' pictures on a frame.
+function ceTick() {
+  if (!document.getElementById('ce')) { clearInterval(CE.timer); CE.timer = 0; return; }
+  CE.tick++;
+  for (const cv of document.querySelectorAll('#ce canvas.ce-cv')) ceDraw(cv);
+}
+function ceDraw(cv) {
+  const fr = cv._frames;
+  if (!fr || !fr.length) return;
+  const f = fr[CE.tick % fr.length];
+  if (cv.width !== f.width || cv.height !== f.height) { cv.width = f.width; cv.height = f.height; }
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.drawImage(f, 0, 0);
+}
+
+// ceRun does one change at a time, the boxes waiting meanwhile.
+async function ceRun(fn) {
+  if (CE.busy) return;
+  CE.busy = true; ceRender();
+  try { await fn(); } catch (e) { showError(e); }
+  CE.busy = false; ceRender();
+}
+async function ceSave(poses, reset) {
+  const r = await api('office/characters/save', { key: CE.key, reset: !!reset, poses });
+  CE.files = r.files || [];
+  CE.setKey = '';
+  await ceBuild();
+}
+
+function ceMainView() {
+  const files = CE.files || [];
+  const mine = files.filter((f) => !f.skip && f.key === CE.key);
+  const keys = new Set(['me', 'claude', 'agent']);
+  for (const f of files) if (!f.skip && f.key) keys.add(f.key);
+  keys.add(CE.key);
+  const who = h('div', { class: 'ce-who' },
+    [...keys].map((k) => h('button', { type: 'button', class: 'ce-chip' + (k === CE.key ? ' on' : ''), text: ceName(k),
+      'aria-pressed': String(k === CE.key), disabled: CE.busy, onclick: () => ceSwitch(k) })),
+    ceAdder(keys));
+  const loading = CE.files === null || CE.setKey !== CE.key;
+  const grid = h('div', { class: 'ce-grid' + (CE.busy || loading ? ' busy' : ''), 'aria-busy': String(CE.busy || loading) },
+    h('span'), h('span', { class: 'ce-gh wide', text: t('ce_standing') }), h('span', { class: 'ce-gh wide', text: t('ce_sitting') }),
+    h('span'), ...[0, 1].flatMap(() => [h('span', { class: 'ce-gh', text: t('ce_front') }), h('span', { class: 'ce-gh', text: t('ce_back') })]));
+  for (const act of CE_ACTS) {
+    grid.append(h('span', { class: 'ce-row', text: t('ce_p_' + act) }));
+    for (const sit of [false, true]) for (const back of [false, true]) {
+      const pose = cePose(act, sit, back);
+      grid.append(pose ? ceCell(pose, cePoseName(pose)) : h('span'));
+    }
+  }
+  const reset = h('button', { type: 'button', class: 'btn ghost' + (CE.arm ? ' danger' : ''), text: t(CE.arm ? 'ce_reset_sure' : 'ce_reset'),
+    disabled: !mine.length || CE.busy, onclick: () => {
+      if (!CE.arm) {
+        const at = CE.arm = Date.now();
+        setTimeout(() => { if (CE.arm === at) { CE.arm = 0; ceRender(); } }, 4000);
+        ceRender();
+        return;
+      }
+      CE.arm = 0;
+      ceRun(() => ceSave([], true));
+    } });
+  return [
+    h('div', { class: 'char-head' }, h('h2', { text: t('ce_title') }), helpTip('ce', t('ce_hint1'), t('ce_hint2'))),
+    who, grid,
+    h('div', { class: 'foot' },
+      h('button', { type: 'button', class: 'btn', text: t('ce_sheet'), disabled: CE.busy || loading, onclick: ceSheetPick }),
+      h('button', { type: 'button', class: 'btn ghost left', text: t('ce_examples'), title: t('ce_examples_tip'),
+        onclick: () => api('open', { what: 'character-examples' }).catch(showError) }),
+      reset, h('button', { type: 'button', class: 'btn primary', text: t('close'), onclick: closeDialog })),
+  ];
+}
+
+// ceAdder: a character for one account's Claude or one kind of subagent.
+function ceAdder(keys) {
+  if (CE.adding) {
+    const inp = h('input', { type: 'text', class: 'ce-type', placeholder: t('ce_type_ph'), 'aria-label': t('ce_type_ph') });
+    const go = () => {
+      const s = ceSlug(inp.value.trim());
+      if (/[a-z0-9]/.test(s)) ceSwitch('agent-' + s);
+      else { CE.adding = false; ceRender(); }
+    };
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); go(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); CE.adding = false; ceRender(); }
+    });
+    setTimeout(() => inp.focus(), 0);
+    return h('span', { class: 'ce-adding' }, inp, h('button', { type: 'button', class: 'btn small-btn', text: 'OK', onclick: go }));
+  }
+  const opts = [];
+  for (const a of (S.state && S.state.accounts) || []) {
+    const s = ceSlug(a.id);
+    if (/[a-z0-9]/.test(s) && !keys.has('claude-' + s)) opts.push(['claude-' + s, 'Claude · ' + a.id]);
+  }
+  for (const ty of CE_AGENTS) if (!keys.has('agent-' + ceSlug(ty))) opts.push(['agent-' + ceSlug(ty), t('chars_agent') + ' · ' + ty]);
+  return h('select', { class: 'ce-add', 'aria-label': t('ce_add'), disabled: CE.busy, onchange: (e) => {
+    const v = e.target.value;
+    if (v === '?') { CE.adding = true; ceRender(); } else if (v) ceSwitch(v);
+  } }, h('option', { value: '', text: t('ce_add'), selected: true }),
+  opts.map(([k, label]) => h('option', { value: k, text: label })), h('option', { value: '?', text: t('ce_add_other') }));
+}
+
+// ceCell: one pose's box. Its pictures move; without any, the pose drawn in
+// its place shows faintly.
+function ceCell(pose, label) {
+  const own = CE.set && CE.set.frames(pose);
+  const shown = own || (CE.set ? CE.set.fallback(pose).frames : null);
+  const cv = h('canvas', { class: 'ce-cv', width: 1, height: 1, 'aria-hidden': 'true' });
+  cv._frames = shown;
+  ceDraw(cv);
+  const take = (files) => ceRun(() => ceTake(pose, files));
+  const cell = h('div', { class: 'ce-cell' + (own ? ' on' : ''), title: label, role: 'button', tabindex: '0', 'aria-label': label,
+    onclick: () => cePick(take),
+    onkeydown: (e) => { if (e.target === cell && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); cePick(take); } },
+    ondragover: (e) => { e.preventDefault(); cell.classList.add('drop'); },
+    ondragleave: () => cell.classList.remove('drop'),
+    ondrop: (e) => { e.preventDefault(); cell.classList.remove('drop'); take([...e.dataTransfer.files]); } },
+  cv, own ? null : h('span', { class: 'ce-plus' + (shown ? ' corner' : ''), text: '+' }),
+  own && own.length > 1 ? h('span', { class: 'ce-n', text: '×' + own.length }) : null,
+  own ? h('span', { class: 'ce-tools' },
+    h('button', { type: 'button', class: 'ce-tool', text: '↔', title: t('ce_mirror'), 'aria-label': t('ce_mirror'),
+      onclick: (e) => { e.stopPropagation(); ceRun(() => ceMirror(pose)); } }),
+    h('button', { type: 'button', class: 'ce-tool', text: '×', title: t('ce_clear'), 'aria-label': t('ce_clear'),
+      onclick: (e) => { e.stopPropagation(); ceRun(() => ceSave([{ pose, frames: [] }])); } })) : null);
+  return cell;
+}
+
+function cePick(then, many = true) {
+  if (CE.busy) return;
+  const inp = h('input', { type: 'file', accept: CE_TYPES.join(',') + ',image/bmp', multiple: many });
+  inp.addEventListener('change', () => { if (inp.files.length) then([...inp.files]); });
+  inp.click();
+}
+
+// ceTake saves pictures as a pose's frames, in their names' order.
+async function ceTake(pose, files) {
+  files = files.filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const frames = [];
+  for (const f of files) frames.push(...await ceFrames(f));
+  if (!frames.length) throw Object.assign(new Error('not a picture'), { code: 'chars_type' });
+  await ceSave([{ pose, frames: frames.slice(0, 64) }]);
+}
+
+// ceFrames: a file's pictures, as the server takes them (base64): a moving
+// GIF or WebP gives each of its frames, a picture the office reads as it
+// is goes as it is, and anything else the window can show (a BMP, one over
+// 5 MB) as a PNG of at most 1024 px.
+async function ceFrames(file) {
+  if ((file.type === 'image/gif' || file.type === 'image/webp') && 'ImageDecoder' in window) {
+    try {
+      const dec = new window.ImageDecoder({ data: await file.arrayBuffer(), type: file.type });
+      await dec.tracks.ready;
+      const n = Math.min(64, dec.tracks.selectedTrack ? dec.tracks.selectedTrack.frameCount : 1);
+      const out = [];
+      for (let i = 0; n > 1 && i < n; i++) {
+        const { image } = await dec.decode({ frameIndex: i });
+        out.push(ceEncode(image, image.displayWidth, image.displayHeight));
+        image.close();
+      }
+      dec.close();
+      if (out.length) return out;
+    } catch (_) { /* as one picture */ }
+  }
+  if (CE_TYPES.includes(file.type) && file.size <= 5 * 1024 * 1024) {
+    return [await new Promise((ok, bad) => {
+      const rd = new FileReader();
+      rd.onload = () => ok(String(rd.result).split(',')[1] || '');
+      rd.onerror = () => bad(rd.error);
+      rd.readAsDataURL(file);
+    })];
+  }
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (!bmp) return [];
+  const out = ceEncode(bmp, bmp.width, bmp.height);
+  bmp.close();
+  return [out];
+}
+
+// ceEncode: a picture as a PNG (base64) of at most 1024 px, mirrored when
+// flip, a WebP if the PNG would be over 5 MB.
+function ceEncode(src, w, ht, flip, sx, sy) {
+  const k = Math.min(1, 1024 / Math.max(w, ht));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(ht * k));
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  if (flip) { g.translate(c.width, 0); g.scale(-1, 1); }
+  if (sx !== undefined) g.drawImage(src, sx, sy, w, ht, 0, 0, c.width, c.height);
+  else g.drawImage(src, 0, 0, c.width, c.height);
+  let url = c.toDataURL('image/png');
+  if (url.length * 0.75 > 5e6) url = c.toDataURL('image/webp', 0.92);
+  return url.split(',')[1];
+}
+
+// ceMirror turns a pose's pictures to face the other way.
+async function ceMirror(pose) {
+  const fs = (CE.files || []).filter((f) => !f.skip && f.data && f.key === CE.key && f.pose === pose).sort((a, b) => (a.frame || 0) - (b.frame || 0));
+  const frames = [];
+  for (const f of fs) {
+    const img = new Image();
+    img.src = 'data:' + f.mime + ';base64,' + f.data;
+    await img.decode();
+    frames.push(ceEncode(img, img.naturalWidth, img.naturalHeight, true));
+  }
+  if (frames.length) await ceSave([{ pose, frames }]);
+}
+
+// ---- a sprite sheet: cut into frames, a row for each pose ----
+function ceSheetPick() {
+  cePick((files) => ceRun(async () => {
+    const f = files[0];
+    const url = await new Promise((ok, bad) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result)); rd.onerror = () => bad(rd.error); rd.readAsDataURL(f); });
+    const s = window.BatonOffice && window.BatonOffice.sheet ? await window.BatonOffice.sheet(url).catch(() => null) : null;
+    if (!s) throw Object.assign(new Error('not a picture'), { code: 'chars_type' });
+    CE.sheet = { s, cols: s.cols, rows: s.rows, flip: false, rowPose: [], off: new Set() };
+    // One of baton's examples says its grid and its rows' poses.
+    const m = sheetMeta(url);
+    if (m && s.W % m.cell[0] === 0 && s.H === m.cell[1] * m.rows.length) {
+      Object.assign(CE.sheet, { cols: s.W / m.cell[0], rows: m.rows.length, rowPose: m.rows.map((r) => r[0]) });
+    }
+    ceSheetGrid();
+  }), false);
+}
+
+// sheetMeta: what a PNG's baton-sheet text says (baton's example sheets
+// have one: internal/gui/charexamples.go): its cells' size and each row's
+// pose and frames. null when there is none, or one not as it should be.
+function sheetMeta(url) {
+  try {
+    const bin = atob(String(url).split(',')[1] || '');
+    const poses = new Set(CE_ACTS.flatMap((a) => [false, true].flatMap((sit) => [false, true].map((back) => cePose(a, sit, back)))));
+    for (let p = 8; p + 12 <= bin.length;) {
+      const n = ((bin.charCodeAt(p) << 24) | (bin.charCodeAt(p + 1) << 16) | (bin.charCodeAt(p + 2) << 8) | bin.charCodeAt(p + 3)) >>> 0;
+      if (bin.slice(p + 4, p + 8) === 'tEXt') {
+        const text = bin.slice(p + 8, p + 8 + n), z = text.indexOf('\0');
+        if (text.slice(0, z) === 'baton-sheet') {
+          const m = JSON.parse(text.slice(z + 1));
+          const ok = Array.isArray(m.cell) && m.cell[0] > 0 && m.cell[1] > 0 && Array.isArray(m.rows) && m.rows.length > 0
+            && m.rows.every((r) => Array.isArray(r) && poses.has(r[0]));
+          return ok ? m : null;
+        }
+      }
+      p += 12 + n;
+    }
+  } catch (_) { /* none */ }
+  return null;
+}
+
+// ceSheetGrid leaves out the empty cells, and guesses the first row's pose
+// (walking when it has several frames).
+function ceSheetGrid() {
+  const sh = CE.sheet, s = sh.s, cw = s.W / sh.cols, rh = s.H / sh.rows;
+  sh.off = new Set();
+  for (let r = 0; r < sh.rows; r++) for (let c = 0; c < sh.cols; c++) if (s.empty(c * cw, r * rh, (c + 1) * cw, (r + 1) * rh)) sh.off.add(c + ',' + r);
+  const used = (r) => sh.cols - [...sh.off].filter((k) => k.endsWith(',' + r)).length;
+  sh.rowPose = Array.from({ length: sh.rows }, (_, r) => (r < sh.rowPose.length ? sh.rowPose[r] : r === 0 ? (used(0) > 1 ? 'walk' : 'stand') : ''));
+}
+
+// ceCellBox: where a cell is in the sheet, every cell as big as the others.
+function ceCellBox(sh, c, r) {
+  const cw = sh.s.W / sh.cols, rh = sh.s.H / sh.rows;
+  return { x: Math.round(c * cw), y: Math.round(r * rh), w: Math.max(1, Math.floor(cw)), h: Math.max(1, Math.floor(rh)) };
+}
+
+function ceSheetView() {
+  const sh = CE.sheet, s = sh.s, ratio = window.devicePixelRatio || 1;
+  // The sheet, its grid and the cells left out.
+  const k = Math.min(600 / s.W, 220 / s.H, 6);
+  const ow = Math.max(1, Math.round(s.W * k)), oh = Math.max(1, Math.round(s.H * k));
+  const ov = h('canvas', { class: 'ce-sheet', width: Math.round(ow * ratio), height: Math.round(oh * ratio) });
+  ov.style.width = ow + 'px'; ov.style.height = oh + 'px'; // CSSOM: the page's CSP allows no style attributes
+  {
+    const g = ov.getContext('2d'), z = k * ratio;
+    g.imageSmoothingEnabled = z < 1;
+    g.drawImage(s.c, 0, 0, ov.width, ov.height);
+    g.fillStyle = 'rgba(0,0,0,.45)';
+    for (const key of sh.off) { const [c, r] = key.split(',').map(Number); const b = ceCellBox(sh, c, r); g.fillRect(b.x * z, b.y * z, b.w * z, b.h * z); }
+    g.strokeStyle = 'rgba(255,80,80,.9)'; g.lineWidth = Math.max(1, ratio);
+    for (let c = 1; c < sh.cols; c++) { const x = Math.round(c * s.W / sh.cols * z) + 0.5; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ov.height); g.stroke(); }
+    for (let r = 1; r < sh.rows; r++) { const y = Math.round(r * s.H / sh.rows * z) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(ov.width, y); g.stroke(); }
+  }
+  const toggle = (c, r) => { const key = c + ',' + r; if (sh.off.has(key)) sh.off.delete(key); else sh.off.add(key); ceRender(); };
+  ov.addEventListener('click', (e) => {
+    const b = ov.getBoundingClientRect();
+    toggle(Math.min(sh.cols - 1, Math.floor((e.clientX - b.left) / b.width * sh.cols)), Math.min(sh.rows - 1, Math.floor((e.clientY - b.top) / b.height * sh.rows)));
+  });
+  const step = (label, get, set, max) => h('span', { class: 'ce-step' }, h('span', { class: 'muted', text: label }),
+    h('button', { type: 'button', class: 'btn small-btn', text: '−', 'aria-label': label + ' −', disabled: get() <= 1, onclick: () => { set(get() - 1); ceSheetGrid(); ceRender(); } }),
+    h('b', { text: String(get()) }),
+    h('button', { type: 'button', class: 'btn small-btn', text: '+', 'aria-label': label + ' +', disabled: get() >= max, onclick: () => { set(get() + 1); ceSheetGrid(); ceRender(); } }));
+  const controls = h('div', { class: 'ce-sheet-ctl' },
+    step(t('ce_cols'), () => sh.cols, (v) => { sh.cols = v; }, Math.min(64, s.W)),
+    step(t('ce_rows'), () => sh.rows, (v) => { sh.rows = v; }, Math.min(64, s.H)),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: sh.flip, onchange: (e) => { sh.flip = e.target.checked; ceRender(); } }),
+      h('span', { text: t('ce_mirror') })));
+  // A row: its cells (a click leaves one out or puts it back) and its pose.
+  const TH = 40;
+  const thumb = (c, r) => {
+    const b = ceCellBox(sh, c, r), z = Math.min(TH / b.w, TH / b.h);
+    const cv = h('canvas', { class: 'ce-thumb' + (sh.off.has(c + ',' + r) ? ' off' : ''), width: Math.round(TH * ratio), height: Math.round(TH * ratio),
+      title: (c + 1) + ', ' + (r + 1), onclick: () => toggle(c, r) });
+    const g = cv.getContext('2d'), dw = b.w * z * ratio, dh = b.h * z * ratio;
+    g.imageSmoothingEnabled = z < 1;
+    if (sh.flip) { g.translate(cv.width, 0); g.scale(-1, 1); }
+    g.drawImage(s.c, b.x, b.y, b.w, b.h, (cv.width - dw) / 2, cv.height - dh, dw, dh);
+    return cv;
+  };
+  const choice = (r) => {
+    const sel = h('select', { 'aria-label': t('ce_row', { n: r + 1 }), onchange: (e) => { sh.rowPose[r] = e.target.value; ceRender(); } },
+      h('option', { value: '', text: t('ce_unused'), selected: !sh.rowPose[r] }));
+    for (const [sit, back] of [[false, false], [false, true], [true, false], [true, true]]) {
+      const grp = h('optgroup', { label: t(sit ? 'ce_sitting' : 'ce_standing') + ' · ' + t(back ? 'ce_back' : 'ce_front') });
+      for (const act of CE_ACTS) {
+        const pose = cePose(act, sit, back);
+        if (pose) grp.append(h('option', { value: pose, text: cePoseName(pose), selected: sh.rowPose[r] === pose }));
+      }
+      sel.append(grp);
+    }
+    return sel;
+  };
+  const rows = h('div', { class: 'ce-srows' });
+  for (let r = 0; r < sh.rows; r++) {
+    const cells = [];
+    for (let c = 0; c < sh.cols; c++) cells.push(thumb(c, r));
+    rows.append(h('div', { class: 'ce-srow' + (sh.rowPose[r] ? '' : ' unused') }, h('span', { class: 'ce-srow-n', text: t('ce_row', { n: r + 1 }) }),
+      choice(r), h('div', { class: 'ce-strip' }, cells)));
+  }
+  const ready = sh.rowPose.some((p, r) => p && [...Array(sh.cols).keys()].some((c) => !sh.off.has(c + ',' + r)));
+  return [
+    h('div', { class: 'char-head' }, h('h2', { text: t('ce_sheet') + ' · ' + ceName(CE.key) })),
+    h('p', { class: 'small muted', text: t('ce_sheet_hint') }),
+    h('div', { class: 'ce-sheet-box' }, ov), controls, rows,
+    h('div', { class: 'foot' },
+      h('button', { type: 'button', class: 'btn', text: t('cancel'), disabled: CE.busy, onclick: () => { CE.sheet = null; ceRender(); } }),
+      h('button', { type: 'button', class: 'btn primary', text: t('ce_import'), disabled: CE.busy || !ready, onclick: () => ceRun(ceSheetImport) })),
+  ];
+}
+
+// ceSheetImport saves each row's cells as its pose's frames (rows of one
+// pose one after another), each cell a picture of the same size.
+async function ceSheetImport() {
+  const sh = CE.sheet, by = new Map();
+  for (let r = 0; r < sh.rows; r++) {
+    const pose = sh.rowPose[r];
+    if (!pose) continue;
+    for (let c = 0; c < sh.cols; c++) {
+      if (sh.off.has(c + ',' + r)) continue;
+      const b = ceCellBox(sh, c, r);
+      if (!by.has(pose)) by.set(pose, []);
+      by.get(pose).push(ceEncode(sh.s.c, b.w, b.h, sh.flip, b.x, b.y));
+    }
+  }
+  if (!by.size) return;
+  await ceSave([...by].map(([pose, frames]) => ({ pose, frames: frames.slice(0, 64) })));
+  CE.sheet = null;
 }
 
 // openRule adds a folder rule, or changes one.
@@ -3461,6 +3995,8 @@ function officeRoot() {
     layout: () => ((S.state && S.state.config.office_layout) || {})[officeOnly ? 'popout' : 'tab'] || {},
     saveLayout: (p) => api('office/layout', Object.assign({ window: officeOnly ? 'popout' : 'tab' }, p)),
     hide: (body) => api('office/hide', body),
+    // The characters folder's digest: the office loads its pictures again when it changes.
+    chars: () => (S.state ? S.state.chars : null),
     error: showError,
   });
   return officeHost;

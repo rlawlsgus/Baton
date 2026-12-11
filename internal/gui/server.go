@@ -464,7 +464,12 @@ func fail(w http.ResponseWriter, status int, code, msg, details string) {
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+	return readJSONMax(w, r, v, 64<<10)
+}
+
+// readJSONMax reads a body of up to max bytes (pictures, say).
+func readJSONMax(w http.ResponseWriter, r *http.Request, v any, max int64) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, max)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {

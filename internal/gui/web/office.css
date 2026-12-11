@@ -213,6 +213,8 @@ button.btn.of-tbtn[hidden] { display: none; }
 .of-person:hover { background: var(--off-soft); }
 .of-av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; flex: none;
   box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .12); }
+.of-av.pic { overflow: hidden; }
+.of-av.pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .of-person-body { flex: 1; min-width: 0; }
 .of-person-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .of-person-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }

@@ -50,6 +50,9 @@ func (p Paths) RunsDir() string          { return filepath.Join(p.Root, "runs") 
 func (p Paths) Run(id string) string     { return filepath.Join(p.RunsDir(), id) }
 func (p Paths) UsageDir() string         { return filepath.Join(p.Root, "usage") }
 
+// Characters: image files that take the place of the office's drawn people.
+func (p Paths) Characters() string { return filepath.Join(p.Root, "characters") }
+
 // Desktop is baton's own list of the sessions it shows in the Claude desktop
 // app (the window and every session write it, under DesktopLock).
 func (p Paths) Desktop() string     { return filepath.Join(p.Root, "desktop.json") }

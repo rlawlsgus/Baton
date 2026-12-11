@@ -402,6 +402,37 @@ search room. *Pop out* opens the office in a window of its own.
   here; the session itself is not touched, and *Follow the latest session* skips it. A new
   session shows unless its whole floor is hidden. *Show N hidden* lists what you hid, and
   *Show everything again* brings it all back.
+- **Your own characters.** **Settings → Office characters → Edit** opens a window with a box for
+  each pose of you, Claude and the subagents (also Claude on one baton account, or one kind of
+  subagent: *+ Add*). Drop a picture on a box or click it to pick one: several pictures are a
+  moving pose's frames, in their names' order, and a moving GIF or WebP brings its own frames.
+  The boxes are *Still*, *Walk*, *Work* (typing, at the whiteboard), *Read*, *Think*, *Talk* (also
+  asking, and calling a subagent) and *Wave* (leaving), each standing or sitting, from the front
+  or from behind. A box without a picture shows, faintly, what the office draws in its place:
+  baton's own person until you add pictures, then your nearest pose. **↔** turns a pose to face the other way, **×** removes it, and *Back to the drawn
+  one* puts the character back as baton draws it; what is replaced goes to the Recycle Bin.
+- **Sprite sheets.** *Sprite sheet* in the same window reads one picture of many frames: baton
+  guesses its grid from the gaps between the figures (− and + change it), leaves the empty cells
+  out (a click on a cell leaves it out or puts it back), and you pick each row's pose. *Import*
+  cuts the cells into frames, mirrored first if you tick *Flip*.
+- **Examples.** *Examples* in the same window opens `characters\examples`: baton's own people
+  (you, Claude, a subagent) as pictures, each as a folder of poses (`me\stand.png`,
+  `me\walk-1.png` … `walk-8.png`, 78 pictures of 80 × 128 px) and as a sprite sheet
+  (`me-sheet.png`, a row a pose). Copy a folder one level up to see it in the office, or bring a
+  sheet in with *Sprite sheet*: its rows' poses fill in by themselves. The office does not use the
+  `examples` folder; its `README.txt` lists every name.
+- **Any picture will do.** PNG, WebP, GIF or JPG of any size: baton trims it, clears a plain
+  background (a JPG's white, a sheet's magenta) and draws it as tall as the other people, keeping
+  small pixel art crisp. A picture facing right looks best; it is mirrored when the person faces
+  left. Frames of one size (one canvas, as a sheet's cells) keep where they were drawn, so the
+  character does not jump between poses; the standing one sets the size. Changes show in the
+  office within a few seconds.
+- **The folder.** The pictures are kept in the `characters` folder in baton's data folder
+  (`%LOCALAPPDATA%\baton\characters`; *Open folder* opens it), and you can put them there yourself:
+  `me.png`, `claude.png`, `agent.png`, `claude-<account>.png` or `agent-<type>.png` for one
+  picture (`-back` at the end: from behind), or a folder of poses such as `claude\stand.png`,
+  `claude\walk-1.png` … `walk-4.png`, `claude\back-sit-work.png`. Settings lists a file it does
+  not use, with why.
 
 ## How it works
 
@@ -737,7 +768,9 @@ baton keeps its data in `%LOCALAPPDATA%\baton` (`BATON_HOME` changes this):
   own `%USERPROFILE%\.claude` and in every account's profile, plus baton's own sessions. It
   installs nothing into Claude Code and changes none of its files; its files are `office.json`
   (the floor numbers) in baton's data folder and the `office_view` entry in `config.json` (the
-  column widths and what you hid). It works only while the office is on screen. It
+  column widths and what you hid); your own characters are in the `characters` folder, which
+  *Open folder* or the character window makes when it is not there (opening it also lays out
+  baton's examples in `characters\examples`). It works only while the office is on screen. It
   shows conversations baton does not run too (a terminal, VS Code, the desktop app), but not
   ones in a Claude Code folder baton does not know (another `CLAUDE_CONFIG_DIR`, WSL). *Pop out*
   opens it in an Edge window with a profile of its own (in baton's data folder). That window

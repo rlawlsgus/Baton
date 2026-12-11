@@ -334,3 +334,62 @@ html[lang="ko"] .help-pop { word-break: keep-all; overflow-wrap: anywhere; }
 .row.dl > .actions { margin-left: auto; }
 .check.off { cursor: default; color: var(--muted); }
 html[lang="ko"] .dl-card, html[lang="ko"] .dl-notice { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* The office's own characters (Settings). */
+.chars { border-top: 1px solid var(--line); padding-top: 12px; }
+.char-head { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.char-slots { display: flex; gap: 10px; flex-wrap: wrap; }
+.char-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 96px; text-align: center;
+  border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.char-slot .mono { font-size: 11.5px; min-height: 1.2em; }
+.char-pic { width: 64px; height: 64px; border: 1px dashed var(--line); border-radius: 10px; display: grid; place-items: center; overflow: hidden; }
+.char-slot.on .char-pic { border-style: solid; }
+.char-slot:hover .char-pic, .char-slot:focus-visible .char-pic { border-color: var(--accent); }
+.char-pic .ce-plus { position: static; }
+.char-pic img { max-width: 56px; max-height: 56px; object-fit: contain; image-rendering: auto; }
+.char-dir { flex: 1; min-width: 0; }
+
+/* The character window (Settings → Office characters → Edit): a box for each pose. */
+dialog:has(.ce) { width: min(640px, calc(100vw - 32px)); }
+.ce .char-head h2 { margin: 0; }
+.ce-who { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0 14px; }
+.ce-chip { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 4px 12px;
+  font: inherit; font-size: 13px; cursor: pointer; }
+.ce-chip:hover { background: var(--off-soft); }
+.ce-chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.ce-add { font-size: 13px; width: auto; }
+.ce-adding { display: inline-flex; gap: 4px; align-items: center; }
+input.ce-type { width: 180px; }
+.ce-grid { display: grid; grid-template-columns: auto repeat(4, 62px); gap: 6px 8px; align-items: center; justify-content: start; }
+.ce-grid.busy { opacity: .55; pointer-events: none; }
+.ce-gh { text-align: center; font-size: 12px; color: var(--muted); }
+.ce-gh.wide { grid-column: span 2; font-weight: 600; color: var(--text); }
+.ce-row { font-size: 13px; padding-right: 10px; }
+.ce-cell { position: relative; width: 62px; height: 70px; border: 1px dashed var(--line); border-radius: 10px; display: grid;
+  place-items: center; cursor: pointer; }
+.ce-cell.on { border-style: solid; }
+.ce-cell:hover, .ce-cell:focus-visible { border-color: var(--accent); outline: none; }
+.ce-cell.drop { outline: 2px solid var(--accent); }
+.ce-cell:not(.on) .ce-cv { opacity: .28; }
+.ce-cv { width: 52px; height: 60px; }
+.ce-plus { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: var(--muted); pointer-events: none; }
+.ce-plus.corner { inset: auto 5px 2px auto; font-size: 14px; }
+.ce-n { position: absolute; left: 4px; top: 2px; font-size: 10.5px; color: var(--muted); }
+.ce-tools { position: absolute; right: 2px; top: 2px; display: none; gap: 2px; }
+.ce-cell:hover .ce-tools, .ce-cell:focus-within .ce-tools { display: flex; }
+.ce-tool { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 6px; width: 20px; height: 20px;
+  padding: 0; font-size: 12px; line-height: 1; cursor: pointer; }
+.ce-tool:hover { background: var(--off-soft); }
+.ce-sheet-box { overflow: auto; margin: 8px 0 10px; }
+.ce-sheet, .ce-thumb { background: repeating-conic-gradient(var(--off-soft) 0 25%, transparent 0 50%) 0 0 / 12px 12px; }
+.ce-sheet { display: block; cursor: pointer; border: 1px solid var(--line); }
+.ce-sheet-ctl { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.ce-step { display: inline-flex; align-items: center; gap: 6px; }
+.ce-step b { min-width: 1.5em; text-align: center; }
+.ce-srows { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; max-height: 280px; overflow: auto; }
+.ce-srow { display: grid; grid-template-columns: 44px 170px minmax(0, 1fr); gap: 8px; align-items: center; }
+.ce-srow.unused .ce-strip { opacity: .45; }
+.ce-srow-n { font-size: 12px; color: var(--muted); }
+.ce-strip { display: flex; gap: 3px; overflow-x: auto; }
+.ce-thumb { width: 40px; height: 40px; flex: none; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.ce-thumb.off { opacity: .22; }
