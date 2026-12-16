@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode"
+	"unicode/utf8"
 
 	"baton/internal/fsx"
 	"baton/internal/recycle"
@@ -40,18 +42,28 @@ import (
 //
 // PNG, WebP, GIF (its first frame) or JPEG; the names' letters in any case.
 //
+// A character's folder may hold its name too, the first line of name.txt:
+// the office calls the person by it (Claude, the user, a subagent's kind
+// otherwise).
+//
 // Settings has a window for them too (Office characters → Edit): it sends a
 // character's pictures pose by pose, a sprite sheet already cut into its
-// frames, and baton names the files (apiOfficeCharsSave).
+// frames, and its name, and baton names the files (apiOfficeCharsSave).
 
 const (
 	charMaxBytes = 5 << 20 // a file
-	charMaxFiles = 256     // image files looked at
+	charMaxFiles = 4096    // image files looked at: some fifty characters with every pose
 )
 
 // charMaxTotal: what all the pictures may come to together (a var: tests
 // make it smaller).
-var charMaxTotal = 40 << 20
+var charMaxTotal = 128 << 20
+
+// charNameFile: a character's name, in its folder; charNameMax: its letters.
+const (
+	charNameFile = "name.txt"
+	charNameMax  = 40
+)
 
 var charExts = map[string]int{".png": 0, ".webp": 1, ".gif": 2, ".jpg": 3, ".jpeg": 4}
 
@@ -71,7 +83,7 @@ type charFile struct {
 	Data  []byte `json:"data,omitempty"` // base64 in JSON
 	// Skip says why it is not used: name (no one has it, or no pose),
 	// type (not a picture), big (over 5 MB), twice (another file is the
-	// same pose) or many (the pictures before it came to 40 MB).
+	// same pose) or many (the pictures before it came to 128 MB).
 	Skip string `json:"skip,omitempty"`
 	rank int
 }
@@ -231,11 +243,60 @@ func charEntries(dir string) []charEntry {
 	return out
 }
 
-// charsDigest changes whenever a character file comes, goes or changes:
-// the page loads them again then.
+// charNames: the characters' names, from their folders' name.txt.
+func charNames(dir string) map[string]string {
+	out := map[string]string{}
+	all, err := os.ReadDir(dir)
+	if err != nil {
+		return out
+	}
+	for _, e := range all {
+		if !e.IsDir() || strings.EqualFold(e.Name(), charExamplesName) {
+			continue
+		}
+		key, back, ok := charKey(e.Name())
+		if !ok || back {
+			continue
+		}
+		data, err := readCapped(filepath.Join(dir, e.Name(), charNameFile), 4<<10)
+		if err != nil {
+			continue
+		}
+		if n := cleanCharName(string(data)); n != "" {
+			out[key] = n
+		}
+	}
+	return out
+}
+
+// cleanCharName: a name as the office shows it: its first line, without
+// what cannot be shown, at most charNameMax letters.
+func cleanCharName(s string) string {
+	s = strings.TrimPrefix(s, "\ufeff") // Notepad's mark
+	if i := strings.IndexAny(s, "\r\n"); i >= 0 {
+		s = s[:i]
+	}
+	if !utf8.ValidString(s) {
+		s = strings.ToValidUTF8(s, "")
+	}
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
+			return -1
+		}
+		return r
+	}, s)
+	s = strings.TrimSpace(s)
+	if utf8.RuneCountInString(s) > charNameMax {
+		s = strings.TrimSpace(string([]rune(s)[:charNameMax]))
+	}
+	return s
+}
+
+// charsDigest changes whenever a character file comes, goes or changes, or
+// a name: the page loads them again then.
 func charsDigest(dir string) string {
-	es := charEntries(dir)
-	if len(es) == 0 {
+	es, names := charEntries(dir), charNames(dir)
+	if len(es) == 0 && len(names) == 0 {
 		return ""
 	}
 	h := sha256.New()
@@ -245,6 +306,14 @@ func charsDigest(dir string) string {
 			continue
 		}
 		fmt.Fprintf(h, "%s|%d|%d\n", e.rel, e.info.Size(), e.info.ModTime().UnixNano())
+	}
+	keys := make([]string, 0, len(names))
+	for k := range names {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		fmt.Fprintf(h, "name|%s|%s\n", k, names[k])
 	}
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }
@@ -344,14 +413,14 @@ func readCapped(path string, max int64) ([]byte, error) {
 	return data, nil
 }
 
-// apiOfficeChars: the character files, pictures and all.
+// apiOfficeChars: the character files, pictures and all, and their names.
 func (s *Server) apiOfficeChars(w http.ResponseWriter, r *http.Request) {
 	dir := s.opt.Paths.Characters()
 	files := loadChars(dir)
 	if files == nil {
 		files = []charFile{}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"dir": dir, "digest": charsDigest(dir), "files": files})
+	writeJSON(w, http.StatusOK, map[string]any{"dir": dir, "digest": charsDigest(dir), "files": files, "names": charNames(dir)})
 }
 
 // ---- saving from the window ---------------------------------------------------------------
@@ -375,10 +444,11 @@ type charSaveReq struct {
 	Key   string         `json:"key"`
 	Reset bool           `json:"reset"` // every picture of the character goes first
 	Poses []charSavePose `json:"poses"`
+	Name  *string        `json:"name"` // its name; "": none (left as it was without)
 }
 
 // apiOfficeCharsSave puts a character's pictures in its folder, one file
-// for each frame (stand.png, walk-1.png …), and answers as
+// for each frame (stand.png, walk-1.png …), and its name, and answers as
 // apiOfficeChars does. What they take the place of goes to the Recycle Bin.
 func (s *Server) apiOfficeCharsSave(w http.ResponseWriter, r *http.Request) {
 	var req charSaveReq
@@ -390,9 +460,14 @@ func (s *Server) apiOfficeCharsSave(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "bad_value", "no such character", "")
 		return
 	}
-	if !req.Reset && len(req.Poses) == 0 {
+	if !req.Reset && len(req.Poses) == 0 && req.Name == nil {
 		fail(w, http.StatusBadRequest, "bad_value", "nothing to save", "")
 		return
+	}
+	var name *string
+	if req.Name != nil {
+		n := cleanCharName(*req.Name)
+		name = &n
 	}
 	seen, frames := map[string]bool{}, 0
 	for _, p := range req.Poses {
@@ -423,7 +498,7 @@ func (s *Server) apiOfficeCharsSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	charSaveMu.Lock()
-	err := charSave(s.opt.Paths.Characters(), key, req.Reset, req.Poses, recycle.New())
+	err := charSave(s.opt.Paths.Characters(), key, req.Reset, req.Poses, name, recycle.New())
 	charSaveMu.Unlock()
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "chars_save", "could not save the pictures", "")
@@ -434,10 +509,12 @@ func (s *Server) apiOfficeCharsSave(w http.ResponseWriter, r *http.Request) {
 
 // charSave writes the poses' frames into dir\<key>\, after the pictures
 // they take the place of (in the folder or at the top, any frame and kind)
-// went to the bin; with reset, all the character's files go. The new files
-// are written first under names the office passes over and take their
-// places only once the old ones are gone: a failure leaves the old ones.
-func charSave(dir, key string, reset bool, poses []charSavePose, bin recycle.Bin) error {
+// went to the bin; with reset, all the character's files go but its name.
+// A name (not nil) is written to its name.txt, or "" sends that to the bin.
+// The new files are written first under names the office passes over and
+// take their places only once the old ones are gone: a failure leaves the
+// old ones.
+func charSave(dir, key string, reset bool, poses []charSavePose, name *string, bin recycle.Bin) error {
 	folder := filepath.Join(dir, key)
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return err
@@ -449,28 +526,37 @@ func charSave(dir, key string, reset bool, poses []charSavePose, bin recycle.Bin
 	var old []string
 	if ents, err := os.ReadDir(folder); err == nil {
 		for _, e := range ents {
-			name := e.Name()
-			if !e.Type().IsRegular() || !(reset || isPic(name)) {
+			fn := e.Name()
+			if !e.Type().IsRegular() {
 				continue
 			}
-			if pose, _, ok := charPose(strings.TrimSuffix(name, filepath.Ext(name))); reset || (ok && want[pose]) {
-				old = append(old, filepath.Join(folder, name))
+			if strings.EqualFold(fn, charNameFile) {
+				if name != nil && *name == "" {
+					old = append(old, filepath.Join(folder, fn))
+				}
+				continue
+			}
+			if !reset && !isPic(fn) {
+				continue
+			}
+			if pose, _, ok := charPose(strings.TrimSuffix(fn, filepath.Ext(fn))); reset || (ok && want[pose]) {
+				old = append(old, filepath.Join(folder, fn))
 			}
 		}
 	}
 	if ents, err := os.ReadDir(dir); err == nil {
 		for _, e := range ents {
-			name := e.Name()
-			if !e.Type().IsRegular() || !isPic(name) {
+			fn := e.Name()
+			if !e.Type().IsRegular() || !isPic(fn) {
 				continue
 			}
-			k, back, ok := charKey(strings.TrimSuffix(name, filepath.Ext(name)))
+			k, back, ok := charKey(strings.TrimSuffix(fn, filepath.Ext(fn)))
 			pose := "stand"
 			if back {
 				pose = "back"
 			}
 			if ok && k == key && (reset || want[pose]) {
-				old = append(old, filepath.Join(dir, name))
+				old = append(old, filepath.Join(dir, fn))
 			}
 		}
 	}
@@ -483,11 +569,11 @@ func charSave(dir, key string, reset bool, poses []charSavePose, bin recycle.Bin
 	}
 	for _, p := range poses {
 		for i, d := range p.Frames {
-			name := p.Pose
+			fn := p.Pose
 			if len(p.Frames) > 1 {
-				name += "-" + strconv.Itoa(i+1)
+				fn += "-" + strconv.Itoa(i+1)
 			}
-			to := filepath.Join(folder, name+charMimeExt[http.DetectContentType(d)])
+			to := filepath.Join(folder, fn+charMimeExt[http.DetectContentType(d)])
 			m := move{to + ".new", to}
 			if err := os.WriteFile(m.from, d, 0o600); err != nil {
 				undo()
@@ -495,6 +581,15 @@ func charSave(dir, key string, reset bool, poses []charSavePose, bin recycle.Bin
 			}
 			moves = append(moves, m)
 		}
+	}
+	if name != nil && *name != "" {
+		to := filepath.Join(folder, charNameFile)
+		m := move{to + ".new", to}
+		if err := os.WriteFile(m.from, []byte(*name+"\r\n"), 0o600); err != nil {
+			undo()
+			return err
+		}
+		moves = append(moves, m)
 	}
 	if len(old) > 0 {
 		if _, err := bin.Recycle(old); err != nil {

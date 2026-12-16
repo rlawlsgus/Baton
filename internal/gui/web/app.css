@@ -363,6 +363,9 @@ dialog:has(.ce) { width: min(640px, calc(100vw - 32px)); }
 .ce-add { font-size: 13px; width: auto; }
 .ce-adding { display: inline-flex; gap: 4px; align-items: center; }
 input.ce-type { width: 180px; }
+.ce-nameline { display: flex; gap: 6px; align-items: center; margin: 0 0 14px; }
+.ce-nameline span { font-size: 13px; color: var(--muted); min-width: 118px; }
+input.ce-name { width: 220px; }
 .ce-grid { display: grid; grid-template-columns: auto repeat(4, 62px); gap: 6px 8px; align-items: center; justify-content: start; }
 .ce-grid.busy { opacity: .55; pointer-events: none; }
 .ce-gh { text-align: center; font-size: 12px; color: var(--muted); }

@@ -166,6 +166,50 @@ func TestLoadCharFolders(t *testing.T) {
 	}
 }
 
+// Characters with every pose, several looks of the subagents among them,
+// all come: none is left out for being one too many.
+func TestLoadCharsEveryPose(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "characters")
+	pic := pngBytes(t)
+	rows := []struct {
+		pose string
+		n    int
+	}{{"stand", 1}, {"back", 1}, {"walk", 8}, {"back-walk", 8}, {"sit", 1}, {"back-sit", 1},
+		{"work", 1}, {"back-work", 1}, {"sit-work", 4}, {"back-sit-work", 4}, {"read", 1}, {"back-read", 1},
+		{"sit-read", 1}, {"back-sit-read", 1}, {"think", 1}, {"back-think", 1}, {"sit-think", 1}, {"back-sit-think", 1},
+		{"talk", 8}, {"back-talk", 8}, {"sit-talk", 8}, {"back-sit-talk", 8}, {"wave", 4}, {"back-wave", 4}}
+	keys := []string{"agent", "agent~2", "agent~3", "agent~4", "agent~5", "agent-explore", "agent-explore~2", "claude", "me"}
+	poses := map[string]byte{}
+	for _, r := range rows {
+		for i := 1; i <= r.n; i++ {
+			name := r.pose
+			if r.n > 1 {
+				name += "-" + strconv.Itoa(i)
+			}
+			poses[name+".png"] = 0
+		}
+	}
+	for _, k := range keys {
+		files := map[string][]byte{}
+		for name := range poses {
+			files[name] = pic
+		}
+		writeChars(t, filepath.Join(dir, k), files)
+	}
+	got := map[string]int{}
+	for _, f := range loadChars(dir) {
+		if f.Skip != "" {
+			t.Fatalf("%s: left out (%s)", f.File, f.Skip)
+		}
+		got[f.Key]++
+	}
+	for _, k := range keys {
+		if got[k] != len(poses) {
+			t.Errorf("%s: %d pictures, want %d", k, got[k], len(poses))
+		}
+	}
+}
+
 func pngBytes(t *testing.T) []byte {
 	t.Helper()
 	img := image.NewNRGBA(image.Rect(0, 0, 2, 2))
@@ -544,6 +588,101 @@ func TestCharsSave(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "claude.png")); err != nil {
 		t.Errorf("claude.png gone without a token")
+	}
+}
+
+// A character's name: the first line of name.txt in its folder, shown as
+// the office shows it; saved and taken away from the window.
+func TestCharNames(t *testing.T) {
+	for in, want := range map[string]string{
+		"패치":                     "패치",
+		"\ufeff  퍼블리 \r\nsecond": "퍼블리",
+		"a\tb\u2028c":            "abc",
+		"":                       "",
+		strings.Repeat("가", 50):  strings.Repeat("가", charNameMax),
+		"bad\xffbytes":           "badbytes",
+	} {
+		if got := cleanCharName(in); got != want {
+			t.Errorf("cleanCharName(%q) = %q, want %q", in, got, want)
+		}
+	}
+
+	r := newRig(t)
+	bin := filepath.Join(t.TempDir(), "bin")
+	t.Setenv("BATON_RECYCLE", bin)
+	r.login()
+	dir := r.paths.Characters()
+	pic := pngBytes(t)
+	writeChars(t, filepath.Join(dir, "claude"), map[string][]byte{"stand.png": pic, "name.txt": []byte("\ufeff패치\r\n")})
+	writeChars(t, filepath.Join(dir, "agent~2"), map[string][]byte{"name.txt": []byte("치트")})
+	writeChars(t, filepath.Join(dir, "examples", "agent"), map[string][]byte{"name.txt": []byte("no")})
+	writeChars(t, filepath.Join(dir, "bob"), map[string][]byte{"name.txt": []byte("no")})
+	writeChars(t, filepath.Join(dir, "me"), map[string][]byte{"name.txt": []byte("  \r\n")})
+	if got := fmt.Sprint(charNames(dir)); got != "map[agent~2:치트 claude:패치]" {
+		t.Errorf("names: %s", got)
+	}
+
+	type answer struct {
+		Digest string            `json:"digest"`
+		Names  map[string]string `json:"names"`
+		Files  []charFile        `json:"files"`
+	}
+	read := func(code int, body string) answer {
+		t.Helper()
+		var a answer
+		if err := json.Unmarshal([]byte(body), &a); err != nil || code != 200 {
+			t.Fatalf("%d %s (%v)", code, body, err)
+		}
+		return a
+	}
+	save := func(body string) answer {
+		t.Helper()
+		return read(r.do("POST", "/api/office/characters/save", body, nil))
+	}
+	first := read(r.do("GET", "/api/office/characters", "", nil))
+	if first.Names["claude"] != "패치" || first.Names["agent~2"] != "치트" || len(first.Names) != 2 {
+		t.Fatalf("answer: %v", first.Names)
+	}
+
+	// A name alone: written, and the digest changes with it.
+	a := save(`{"key":"agent","name":"  퍼블리\n"}`)
+	if a.Names["agent"] != "퍼블리" || a.Digest == first.Digest {
+		t.Errorf("named: %v %s", a.Names, a.Digest)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "agent", charNameFile)); string(b) != "퍼블리\r\n" {
+		t.Errorf("agent\\name.txt: %q", b)
+	}
+
+	// Back to the drawn one: the pictures go, the name stays.
+	a = save(`{"key":"claude","reset":true}`)
+	if a.Names["claude"] != "패치" {
+		t.Errorf("reset took the name: %v", a.Names)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "claude", "stand.png")); err == nil {
+		t.Errorf("reset left stand.png")
+	}
+	// An empty name: name.txt to the bin, and the empty folder goes.
+	a = save(`{"key":"claude","name":""}`)
+	if _, ok := a.Names["claude"]; ok {
+		t.Errorf("unnamed: %v", a.Names)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "claude")); err == nil {
+		t.Errorf("claude\\ kept")
+	}
+	if m, _ := recycle.ReadManifest(bin); len(m) != 2 {
+		t.Errorf("binned %+v", m)
+	}
+	// A name for no one, refused.
+	if code, body := r.do("POST", "/api/office/characters/save", `{"key":"bob","name":"x"}`, nil); code != 400 {
+		t.Errorf("bob: %d %s", code, body)
+	}
+	// Only names: the state's digest is still not "".
+	_ = save(`{"key":"agent","name":"퍼블리"}`)
+	for _, k := range []string{"agent~2", "me"} {
+		_ = os.RemoveAll(filepath.Join(dir, k))
+	}
+	if charsDigest(dir) == "" {
+		t.Errorf("names alone: no digest")
 	}
 }
 

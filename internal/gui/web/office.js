@@ -304,6 +304,13 @@
     if (s.kind === 'claude' || s.id === 'main') return s.account ? 'Claude · ' + s.account : 'Claude';
     return s.label || s.type || t('office_agent');
   }
+  // nameFor: what a person is called: their character's name when it has
+  // one (charNameFor), else as nameOf says.
+  function nameFor(a) {
+    const n = charNameFor(a);
+    if (!n) return nameOf(a.snap);
+    return a.kind === 'me' ? t('office_me', { name: n }) : n;
+  }
 
   // ---- the user's own characters ------------------------------------------------------------
   // Image files in baton's characters folder (Settings shows where) take the
@@ -324,6 +331,7 @@
   // subagent's character may have several: characters.go).
   const charLooks = new Map(); // 'agent-explore' -> [character…]
   const charTurn = new Map(); // a name -> the look given next when all are alike
+  const charNames = new Map(); // 'claude', 'agent~2', … -> what the user calls that character (its name.txt)
   const charState = { digest: '', loading: false, retryAt: 0 };
   const charSlug = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
   function canvasOf(w, ht) {
@@ -337,7 +345,7 @@
     const info = opts && opts.chars ? opts.chars() : null;
     const want = (info && info.digest) || '';
     if (want === charState.digest || charState.loading || performance.now() < charState.retryAt || !opts.api) return;
-    if (!want) { chars.clear(); charState.digest = ''; charsChanged(); return; }
+    if (!want) { chars.clear(); charNames.clear(); charState.digest = ''; charsChanged(); return; }
     charState.loading = true;
     opts.api('office/characters').then(async (r) => {
       const byKey = new Map();
@@ -349,7 +357,9 @@
         byKey.get(f.key).push({ pose: f.pose || 'stand', frame: f.frame || 0, cut });
       }
       chars.clear();
-      for (const [k, list] of byKey) chars.set(k, makeChar(list));
+      for (const [k, list] of byKey) chars.set(k, Object.assign(makeChar(list), { key: k }));
+      charNames.clear();
+      for (const [k, n] of Object.entries(r.names || {})) if (n) charNames.set(k, String(n));
       charState.digest = want; // a later change brings a new digest with the state
       charsChanged();
     }).catch(() => { charState.retryAt = performance.now() + 10000; })
@@ -525,15 +535,30 @@
   // most particular name first.
   function charFor(a) {
     if (!chars.size) return null;
-    const s = a.snap || {};
-    const keys = a.kind === 'me' ? ['me']
-      : a.kind === 'claude' ? (s.account ? ['claude-' + charSlug(s.account), 'claude'] : ['claude'])
-        : (s.type ? ['agent-' + charSlug(s.type), 'agent'] : ['agent']);
-    for (const k of keys) {
+    for (const k of charKeys(a)) {
       const ls = charLooks.get(k);
       if (ls) return ls.length > 1 && a.id ? ls[lookOf(a, k, ls.length)] : ls[0];
     }
     return null;
+  }
+  // charKeys: the names whose character a person may have, the most
+  // particular first.
+  function charKeys(a) {
+    const s = a.snap || {};
+    return a.kind === 'me' ? ['me']
+      : a.kind === 'claude' ? (s.account ? ['claude-' + charSlug(s.account), 'claude'] : ['claude'])
+        : (s.type ? ['agent-' + charSlug(s.type), 'agent'] : ['agent']);
+  }
+  // charNameFor: the name of the character a person has ('' for none): of
+  // the very look they have when it has pictures (a subagent's ~2 has a
+  // name of its own), else of the most particular name that has one.
+  function charNameFor(a) {
+    if (!charNames.size) return '';
+    for (const k of charKeys(a)) {
+      if (charLooks.has(k)) { const ch = charFor(a); return (ch && charNames.get(ch.key)) || ''; }
+      if (charNames.has(k)) return charNames.get(k);
+    }
+    return '';
   }
   // lookOf: which of a name's n looks a person has, kept while they are
   // here: the one fewest of those here have, in turn when all are alike, so
@@ -2004,9 +2029,9 @@
   // ---- the log ----------------------------------------------------------------------------
   function who(id, ev) {
     const a = actors.get(id);
-    if (a) return { name: nameOf(a.snap), color: a.look.color };
-    if (id === 'me') return { name: t('office_me', { name: me || 'me' }), color: '#7d8fb8' };
-    if (id === 'main') return { name: 'Claude', color: CORAL };
+    if (a) return { name: nameFor(a), color: a.look.color };
+    if (id === 'me') return { name: t('office_me', { name: charNames.get('me') || me || 'me' }), color: '#7d8fb8' };
+    if (id === 'main') return { name: charNames.get('claude') || 'Claude', color: CORAL };
     const type = (ev && ev.type) || '';
     return { name: type || t('office_agent'), color: roleOf(type).color };
   }
@@ -2457,7 +2482,7 @@
     const tag = h('div', { class: 'of-tag' });
     const dot = h('i', { class: 'of-tagdot' });
     dot.style.background = a.look.color;
-    const name = h('span', { text: nameOf(a.snap) });
+    const name = h('span', { text: nameFor(a) });
     tag.append(dot, name);
     const bubble = h('div', { class: 'of-bubble' });
     const inner = h('div', { class: 'of-actor-in' }, bubble, tag);
@@ -2516,8 +2541,8 @@
   function placeDom(now) {
     for (const a of actors.values()) {
       const d = domFor(a);
-      const nk = nameOf(a.snap) + '|' + a.look.color;
-      if (nk !== d.nameKey) { d.nameKey = nk; d.name.textContent = nameOf(a.snap); d.dot.style.background = a.look.color; }
+      const nm = nameFor(a), nk = nm + '|' + a.look.color;
+      if (nk !== d.nameKey) { d.nameKey = nk; d.name.textContent = nm; d.dot.style.background = a.look.color; }
       const head = a.body === 'sit' && !a.moving ? 56 : 52;
       const [sx, sy] = toScreen(...pt(a.x, a.y, head));
       const visible = a.alpha > 0.25 && !(a.y < 0 && lift.open < 0.5) && sx > -150 && sy > -100 && sx < cam.w + 150 && sy < cam.h + 260;
@@ -2957,7 +2982,7 @@
     return av;
   }
   function personRow(a) {
-    const s = a.snap;
+    const s = a.snap, shown = nameFor(a);
     const st = s.state || 'idle';
     const room = s.room || '';
     // Claude, its turn over, waits at its desk for its subagents.
@@ -2980,8 +3005,8 @@
       avatar(a),
       h('div', { class: 'of-person-body' },
         h('div', { class: 'of-person-head' },
-          h('b', { text: nameOf(s) }),
-          a.kind === 'agent' && s.type && s.type !== s.label ? h('span', { class: 'muted small', text: s.type }) : null,
+          h('b', { text: shown }),
+          a.kind === 'agent' && s.type && s.type !== shown ? h('span', { class: 'muted small', text: s.type }) : null,
           a.kind !== 'me' ? h('span', { class: 'pill ' + (STATE_PILL[st] || 'off'), text: t(waits ? 'office_st_waiting' : 'office_st_' + st) }) : null),
         s.desc && a.kind === 'agent' ? h('div', { class: 'of-person-desc', text: s.desc }) : null,
         h('div', { class: 'of-person-doing', text: doing }),
@@ -3368,7 +3393,7 @@
       }
       const a = hit(e);
       canvas.classList.toggle('pointer', !!(a && canFocusActor(a)));
-      canvas.title = a ? nameOf(a.snap) + (canFocusActor(a) ? ' — ' + t('office_click_focus') : '') : '';
+      canvas.title = a ? nameFor(a) + (canFocusActor(a) ? ' — ' + t('office_click_focus') : '') : '';
     });
     const end = (e) => {
       if (!drag) return;

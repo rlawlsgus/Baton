@@ -285,7 +285,7 @@ const T = {
     chars_hint1: '사무실 사람을 내 그림으로 바꿉니다.',
     chars_hint2: '꾸미기를 누르고, 동작 칸마다 그림을 넣거나 스프라이트 시트를 불러오세요.',
     chars_hint3: '그림은 이 폴더에 저장됩니다. 직접 넣어도 됩니다(me.png, claude\\walk-1.png 등).',
-    ce_title: '캐릭터 꾸미기', ce_add_other: '다른 역할…', ce_type_ph: '역할 이름 (예: Explore)',
+    ce_title: '캐릭터 꾸미기', ce_name: '이름', ce_add_other: '다른 역할…', ce_type_ph: '역할 이름 (예: Explore)',
     ce_pool: '모든 서브에이전트', ce_pool_tip: '서브에이전트마다 이 중 하나가 번갈아 나옵니다.',
     ce_role_tip: '{role} 서브에이전트는 위 대신 이 중 하나가 번갈아 나옵니다.', ce_more_tip: '하나 더 만들기',
     ce_role_add: '+ 역할별 지정', ce_acct_add: '+ 계정별 Claude', ce_workflow: '워크플로우',
@@ -813,7 +813,7 @@ const T = {
     chars_hint1: 'Makes the people in the office your own pictures.',
     chars_hint2: 'Click Edit, then put a picture in each pose\'s box or bring in a sprite sheet.',
     chars_hint3: 'They are kept in this folder. You can put them there yourself too (me.png, claude\\walk-1.png and so on).',
-    ce_title: 'Characters', ce_add_other: 'Another kind…', ce_type_ph: 'Its kind (Explore, say)',
+    ce_title: 'Characters', ce_name: 'Name', ce_add_other: 'Another kind…', ce_type_ph: 'Its kind (Explore, say)',
     ce_pool: 'All subagents', ce_pool_tip: 'Each subagent is one of these, in turn.',
     ce_role_tip: '{role} subagents are one of these instead, in turn.', ce_more_tip: 'Make another',
     ce_role_add: '+ For one kind', ce_acct_add: '+ Claude on one account', ce_workflow: 'Workflow',
@@ -3364,7 +3364,8 @@ function charsSetting(st) {
   const ci = st.chars || {};
   const digest = ci.digest || '';
   loadChars(digest);
-  const got = S.chars && S.chars.digest === digest ? S.chars : { files: [], pics: {} };
+  // While a change loads, what was there before.
+  const got = S.chars || { files: [], pics: {}, names: {} };
   const by = new Map(); // key -> its pictures
   for (const f of got.files) if (!f.skip) { if (!by.has(f.key)) by.set(f.key, []); by.get(f.key).push(f); }
   // Its pictures in a few words: one file's name, or the folder's with how many.
@@ -3383,7 +3384,7 @@ function charsSetting(st) {
     const base = fs ? charBase(fs) : null;
     return h('button', { type: 'button', class: 'char-slot' + (fs ? ' on' : ''), title: fs ? poses(fs) : '', onclick: () => openChars(ks.includes(key) || !ks.length ? key : ks[0]) },
       h('span', { class: 'char-pic' }, base ? h('img', { src: got.pics[base.file] || '', alt: '' }) : h('span', { class: 'ce-plus', text: '+' })),
-      h('span', { class: 'small', text: label }), h('span', { class: 'mono muted', text: ks.length > 1 ? t('chars_looks', { n: ks.length }) : fs ? named(ks[0], fs) : '' }));
+      h('span', { class: 'small', text: (ks.length <= 1 && (got.names || {})[key]) || label }), h('span', { class: 'mono muted', text: ks.length > 1 ? t('chars_looks', { n: ks.length }) : fs ? named(ks[0], fs) : '' }));
   };
   const more = [...looks].filter(([b]) => !['me', 'claude', 'agent'].includes(b))
     .map(([b, ks]) => ceName(b) + (ks.length > 1 ? ' ×' + ks.length : ''));
@@ -3408,7 +3409,7 @@ function charBase(fs) {
 // loadChars reads the pictures again when the folder has changed.
 function loadChars(digest) {
   if ((S.chars && S.chars.digest === digest) || S.charsLoading) return;
-  if (!digest) { S.chars = { digest: '', files: [], pics: {} }; return; }
+  if (!digest) { S.chars = { digest: '', files: [], pics: {}, names: {} }; return; }
   S.charsLoading = true;
   api('office/characters').then(async (r) => {
     const pics = {};
@@ -3421,7 +3422,7 @@ function loadChars(digest) {
       pics[f.file] = (office && office.preview ? await office.preview(url).catch(() => '') : '') || url;
     }
     // Kept as the digest asked for: a later change brings a new one with the state.
-    S.chars = { digest, files: (r.files || []).map((f) => Object.assign({}, f, { data: '' })), pics };
+    S.chars = { digest, files: (r.files || []).map((f) => Object.assign({}, f, { data: '' })), pics, names: r.names || {} };
     if (S.tab === 'settings') render();
   }).catch(() => {}).finally(() => { S.charsLoading = false; });
 }
@@ -3437,7 +3438,7 @@ const CE_ACTS = ['stand', 'walk', 'work', 'read', 'think', 'talk', 'wave'];
 const CE_W = 52, CE_H = 60; // a box's picture, CSS px
 const CE_TYPES = ['image/png', 'image/webp', 'image/gif', 'image/jpeg'];
 const CE_AGENTS = ['Explore', 'Plan', 'general-purpose', 'workflow-subagent']; // a workflow's agents are workflow-subagent
-const CE = { key: 'me', files: null, set: null, setKey: '', seq: 0, sheet: null, busy: false, timer: 0, tick: 0, arm: 0, adding: false };
+const CE = { key: 'me', files: null, names: {}, set: null, setKey: '', seq: 0, sheet: null, busy: false, timer: 0, tick: 0, arm: 0, adding: false };
 const ceSlug = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-'); // as office.js's charSlug
 
 // cePose: the pose of a box, as the server writes it ('' where there is none).
@@ -3491,7 +3492,7 @@ function ceNext(b, have) {
 
 function openChars(key) {
   CE.key = key || 'me';
-  CE.sheet = null; CE.arm = 0; CE.adding = false; CE.busy = false; CE.files = null; CE.set = null; CE.setKey = '';
+  CE.sheet = null; CE.arm = 0; CE.adding = false; CE.busy = false; CE.files = null; CE.names = {}; CE.set = null; CE.setKey = '';
   const d = openDialog(h('div', { id: 'ce', class: 'ce' }));
   if (!d.ceDrop) { // a picture dropped beside a box: nothing, not the window opening it
     d.ceDrop = true;
@@ -3501,7 +3502,7 @@ function openChars(key) {
   CE.timer = setInterval(ceTick, 160);
   d.addEventListener('close', () => { clearInterval(CE.timer); CE.timer = 0; CE.sheet = null; }, { once: true });
   ceRender();
-  api('office/characters').then(async (r) => { CE.files = r.files || []; await ceBuild(); })
+  api('office/characters').then(async (r) => { CE.files = r.files || []; CE.names = r.names || {}; await ceBuild(); })
     .catch((e) => { CE.files = []; showError(e); }).finally(ceRender);
 }
 
@@ -3556,6 +3557,7 @@ async function ceRun(fn) {
 async function ceSave(poses, reset) {
   const r = await api('office/characters/save', { key: CE.key, reset: !!reset, poses });
   CE.files = r.files || [];
+  CE.names = r.names || CE.names;
   CE.setKey = '';
   await ceBuild();
 }
@@ -3588,13 +3590,30 @@ function ceMainView() {
     } });
   return [
     h('div', { class: 'char-head' }, h('h2', { text: t('ce_title') }), helpTip('ce', t('ce_hint1'), t('ce_hint2'), t('ce_hint3'))),
-    who, grid,
+    who, ceNameLine(), grid,
     h('div', { class: 'foot' },
       h('button', { type: 'button', class: 'btn', text: t('ce_sheet'), disabled: CE.busy || loading, onclick: ceSheetPick }),
       h('button', { type: 'button', class: 'btn ghost left', text: t('ce_examples'), title: t('ce_examples_tip'),
         onclick: () => api('open', { what: 'character-examples' }).catch(showError) }),
       reset, h('button', { type: 'button', class: 'btn primary', text: t('close'), onclick: closeDialog })),
   ];
+}
+
+// ceNameLine: the character's name, which the office calls the person by
+// (name.txt in its folder), saved once it is changed.
+function ceNameLine() {
+  const key = CE.key, now = () => CE.names[key] || '';
+  const inp = h('input', { type: 'text', class: 'ce-name', maxlength: '40', value: now(), placeholder: ceName(key),
+    'aria-label': t('ce_name'), disabled: CE.files === null || CE.busy });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+  inp.addEventListener('change', () => {
+    const v = inp.value.trim();
+    if (v === now()) return;
+    api('office/characters/save', { key, name: v })
+      .then((r) => { CE.files = r.files || CE.files; CE.names = r.names || {}; })
+      .catch((e) => { inp.value = now(); showError(e); });
+  });
+  return h('label', { class: 'ce-nameline' }, h('span', { text: t('ce_name') }), inp);
 }
 
 // ceWho: whose character the window shows, a row each: me and the
